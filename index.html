@@ -91,11 +91,18 @@ body{
   background:#0c0c0c center/cover no-repeat;
   border:1px solid rgba(255,255,255,.12);
 }
-.suggest li .meta{min-width:0; flex:1}
-.suggest li .name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.suggest li .name b{color:#fff; font-weight:700}
-.suggest li .sub{font-size:.68rem; color:#767676; margin-top:.1rem;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.suggest li .smeta{min-width:0; flex:1; display:block}
+.suggest li .name{
+  color:#f5f5f5; font-size:.9rem; font-weight:600; line-height:1.28;
+  letter-spacing:0; text-transform:none; margin:0;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.suggest li .name b{color:#fff; font-weight:800}
+.suggest li .sub{
+  font-size:.7rem; color:#929292; margin-top:.16rem;
+  letter-spacing:0; text-transform:none;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
 .suggest .none{padding:.7rem .6rem; color:#6d6d6d; font-size:.8rem; cursor:default}
 .suggest .none:hover{background:none}
 
@@ -495,7 +502,7 @@ h1.r-title{
 .img-preview.filled{border-style:solid; border-color:rgba(255,255,255,.16)}
 .img-preview img{width:100%; height:100%; object-fit:cover; display:block}
 .img-actions{flex:1; display:flex; flex-direction:column; gap:.5rem; min-width:0}
-.img-actions .row-btns{display:flex; gap:.5rem}
+.img-actions .row-btns{display:flex; gap:.5rem; flex-wrap:wrap}
 .img-actions .ghost{height:2rem; font-size:.75rem; padding:0 .8rem}
 .img-actions input{width:100%}
 
@@ -537,16 +544,29 @@ h1.r-title{
 
 /* поле «раздел» в строке ингредиента
    (селектор длиннее, чем .field input[type="text"], иначе width:100% побеждает) */
-.field .row input.grp{
-  flex:none; width:6.3rem;
-  background:#141414; border:1px dashed rgba(255,255,255,.16);
-  border-radius:.5rem; color:#cfcfcf;
-  font-family:inherit; font-size:.73rem;
-  padding:.48rem .5rem; outline:none;
+/* блоки-разделы ингредиентов: «Раздел 1» -> строки, «Раздел 2» -> строки */
+.ingBlock{
+  border:1px solid rgba(255,255,255,.11);
+  border-radius:.55rem;
+  background:rgba(255,255,255,.022);
+  padding:.5rem .5rem .45rem;
+  margin-bottom:.5rem;
+}
+.ingBlock .ghead{display:flex; align-items:center; gap:.4rem; margin-bottom:.42rem}
+.field .ingBlock .ghead input{
+  flex:1 1 0%; width:auto; min-width:0;
+  height:2.05rem; padding:0 .55rem;
+  background:#151515; border:1px solid rgba(255,255,255,.14);
+  border-radius:.42rem; color:#f0f0f0;
+  font-family:inherit; font-size:.78rem;
+  outline:none;
   transition:border-color .16s, background .16s;
 }
-.field .row input.grp:focus{border-style:solid; border-color:rgba(255,255,255,.45); background:#1c1c1c}
-.field .row input.grp::placeholder{color:#585858}
+.field .ingBlock .ghead input:focus{border-color:rgba(255,255,255,.42); background:#1b1b1b}
+.field .ingBlock .ghead input::placeholder{color:#6b6b6b}
+.ingBlock .rows .row{margin-bottom:.38rem}
+.ingBlock .rows .row:last-child{margin-bottom:0}
+.ingBlock .addrow{margin-top:.45rem; font-size:.71rem; padding:.34rem .62rem}
 .field .row input.txt{width:auto; flex:1 1 0%; min-width:0}
 
 .modal-foot{
@@ -752,9 +772,6 @@ html,body{max-width:100%; overflow-x:hidden}
   .one .pnum{font-size:.55em; padding-top:.75em}
   .muted-note{font-size:.78em; color:var(--ink2); font-style:italic; margin:0}
 }
-@media (max-width:430px){
-  .field .row input.grp{width:4.6rem; font-size:.69rem; padding:.48rem .34rem}
-}
 @media (max-width:390px){
   .brand{letter-spacing:.09em; font-size:.56rem}
   #addBtn{padding:0 .8rem; font-size:.72rem}
@@ -861,10 +878,10 @@ html,body{max-width:100%; overflow-x:hidden}
       </div>
 
       <div class="field">
-        <label>Ингредиенты <span style="text-transform:none;letter-spacing:0;color:#5e5e5e">(раздел — необязательно)</span></label>
-        <div class="rowlist" id="ingList"></div>
+        <label>Ингредиенты <span style="text-transform:none;letter-spacing:0;color:#5e5e5e">(по разделам — по желанию)</span></label>
+        <div id="ingBlocks"></div>
         <datalist id="grpList"></datalist>
-        <button class="addrow" id="addIng" type="button">+ ингредиент</button>
+        <button class="addrow" id="addGroup" type="button">+ раздел</button>
       </div>
 
       <div class="field">
@@ -1500,7 +1517,7 @@ var fTip       = document.getElementById("fTip");
 var fImgUrl    = document.getElementById("fImgUrl");
 var fileInput  = document.getElementById("fileInput");
 var imgPreview = document.getElementById("imgPreview");
-var ingList    = document.getElementById("ingList");
+var ingBlocksEl = document.getElementById("ingBlocks");
 var grpList    = document.getElementById("grpList");
 var stepList   = document.getElementById("stepList");
 var deleteFromModal = document.getElementById("deleteFromModal");
@@ -1620,36 +1637,128 @@ function readRows(container) {
   return out;
 }
 
-/* ---------- ингредиенты с разделами ---------- */
+/* ---------- ингредиенты: блоки-разделы ---------- */
 
 var ING_PH = "Например: 500 г маскарпоне";
 
-function readIngRows(container) {
+function ingRowEl(text) {
+  var row = makeRow(ING_PH, false);
+  row.querySelector(".txt").value = text || "";
+  return row;
+}
+
+function addIngRowTo(block) {
+  var rows = block.querySelector(".rows");
+  var row = ingRowEl("");
+  rows.appendChild(row);
+  refreshGrpList();
+  var f = row.querySelector(".txt");
+  if (f) f.focus();
+  return row;
+}
+
+/** Один блок = один раздел: заголовок сверху, строки ингредиентов внутри. */
+function makeIngBlock(name, items) {
+  var block = document.createElement("div");
+  block.className = "ingBlock";
+
+  var head = document.createElement("div");
+  head.className = "ghead";
+
+  var ginput = document.createElement("input");
+  ginput.type = "text";
+  ginput.className = "gname";
+  ginput.setAttribute("list", "grpList");
+  ginput.setAttribute("autocomplete", "off");
+  ginput.setAttribute("spellcheck", "false");
+  ginput.value = name || "";
+  ginput.addEventListener("input", refreshGrpList);
+  head.appendChild(ginput);
+
+  var del = document.createElement("button");
+  del.type = "button";
+  del.className = "del";
+  del.innerHTML = "✕";
+  del.setAttribute("aria-label", "Удалить раздел");
+  del.addEventListener("click", function () { removeIngBlock(block); });
+  head.appendChild(del);
+
+  var rows = document.createElement("div");
+  rows.className = "rows";
+
+  var add = document.createElement("button");
+  add.type = "button";
+  add.className = "addrow";
+  add.textContent = "+ ингредиент";
+  add.addEventListener("click", function () { addIngRowTo(block); });
+
+  block.appendChild(head);
+  block.appendChild(rows);
+  block.appendChild(add);
+
+  var vals = (items && items.length) ? items : ["", ""];
+  vals.forEach(function (t) { rows.appendChild(ingRowEl(t)); });
+  return block;
+}
+
+/** Подсказки в заголовках: «Раздел 1», «Раздел 2»… */
+function renumberIngBlocks() {
+  var blocks = ingBlocksEl.querySelectorAll(".ingBlock");
+  for (var i = 0; i < blocks.length; i++) {
+    blocks[i].querySelector(".gname").placeholder = "Раздел " + (i + 1) + " — название";
+  }
+}
+
+function removeIngBlock(block) {
+  var blocks = ingBlocksEl.querySelectorAll(".ingBlock");
+  if (blocks.length > 1) {
+    ingBlocksEl.removeChild(block);
+  } else {
+    block.querySelector(".rows").innerHTML = "";
+    block.querySelector(".gname").value = "";
+    addIngRowTo(block);
+  }
+  renumberIngBlocks();
+  refreshGrpList();
+}
+
+function fillIngBlocks(list) {
+  ingBlocksEl.innerHTML = "";
+  var groups = ingGroups(list || []);
+  if (!groups.length) groups = [{ name: "", items: ["", ""] }];
+  groups.forEach(function (g) {
+    ingBlocksEl.appendChild(makeIngBlock(g.name, g.items));
+  });
+  renumberIngBlocks();
+  refreshGrpList();
+}
+
+function addIngBlock() {
+  var block = makeIngBlock("", ["", ""]);
+  ingBlocksEl.appendChild(block);
+  renumberIngBlocks();
+  refreshGrpList();
+  var inp = block.querySelector(".gname");
+  if (inp) inp.focus();
+  if (block.scrollIntoView) block.scrollIntoView({ block: "nearest" });
+}
+
+function readIngBlocks() {
   var out = [];
-  var rows = container.querySelectorAll(".row");
-  for (var i = 0; i < rows.length; i++) {
-    var g = rows[i].querySelector(".grp");
-    var f = rows[i].querySelector(".txt");
-    var v = f ? String(f.value).trim() : "";
-    if (!v) continue;
-    out.push({ t: v, g: g ? String(g.value).trim() : "" });
+  var blocks = ingBlocksEl.querySelectorAll(".ingBlock");
+  for (var i = 0; i < blocks.length; i++) {
+    var g = String(blocks[i].querySelector(".gname").value || "").trim();
+    var rows = blocks[i].querySelectorAll(".rows .row");
+    for (var j = 0; j < rows.length; j++) {
+      var f = rows[j].querySelector(".txt");
+      var v = f ? String(f.value).trim() : "";
+      if (v) out.push({ t: v, g: g });
+    }
   }
   return out;
 }
 
-function fillIngRows(container, values) {
-  container.innerHTML = "";
-  var list = (values && values.length) ? values : [{ t: "", g: "" }, { t: "", g: "" }];
-  list.forEach(function (v) {
-    var row = makeRow(ING_PH, false, true);
-    row.querySelector(".grp").value = (v && v.g) ? v.g : "";
-    row.querySelector(".txt").value = (v && v.t) ? v.t : "";
-    container.appendChild(row);
-  });
-  refreshGrpList();
-}
-
-/** Подсказки разделов: уже введённые в этом рецепте + из других рецептов. */
+/** Подсказки разделов: уже введённые здесь + из других рецептов. */
 function refreshGrpList() {
   var seen = {}, names = [];
   function addName(v) {
@@ -1659,7 +1768,7 @@ function refreshGrpList() {
     seen[k] = 1;
     names.push(t);
   }
-  var here = ingList.querySelectorAll(".grp");
+  var here = ingBlocksEl.querySelectorAll(".gname");
   for (var i = 0; i < here.length; i++) addName(here[i].value);
   for (var j = 0; j < recipes.length; j++) {
     var list = recipes[j].ing || [];
@@ -1668,38 +1777,6 @@ function refreshGrpList() {
   grpList.innerHTML = names.map(function (n) {
     return '<option value="' + esc(n) + '"></option>';
   }).join("");
-}
-
-/** Новая строка наследует раздел — не надо печатать заново. */
-function addIngRow() {
-  var row = makeRow(ING_PH, false, true);
-  var last = ingList.querySelector(".row:last-child .grp");
-  row.querySelector(".grp").value = last ? String(last.value).trim() : "";
-  ingList.appendChild(row);
-  refreshGrpList();
-  row.querySelector(".txt").focus();
-}
-
-/**
- * Раздел, введённый в строке, распространяется на пустые строки ниже —
- * пока не начнётся следующий раздел. Так «Тесто» пишется один раз.
- */
-function spreadGroup(row) {
-  var g = row.querySelector(".grp");
-  if (!g) return;
-  var v = String(g.value).trim();
-  if (!v) return;
-  var rows = ingList.querySelectorAll(".row");
-  var started = false;
-  for (var i = 0; i < rows.length; i++) {
-    if (rows[i] === row) { started = true; continue; }
-    if (!started) continue;
-    var cur = rows[i].querySelector(".grp");
-    if (!cur) continue;
-    if (String(cur.value).trim()) break;
-    cur.value = v;
-  }
-  refreshGrpList();
 }
 
 function updateImgPreview() {
@@ -1728,7 +1805,7 @@ function openEditor(index) {
   fTitle.classList.remove("invalid");
   updateImgPreview();
 
-  fillIngRows(ingList, r ? r.ing : []);
+  fillIngBlocks(r ? r.ing : []);
   fillRows(stepList, (r && r.steps.length) ? r.steps : ["", "", ""], "Что делать на этом шаге", true, true);
 
   deleteFromModal.style.display = r ? "" : "none";
@@ -1753,7 +1830,7 @@ function collectForm() {
     category: fCat.value,
     time: fTime.value,
     image: draftImage,
-    ing: readIngRows(ingList),
+    ing: readIngBlocks(),
     steps: readRows(stepList),
     tip: fTip.value
   });
@@ -1915,7 +1992,7 @@ function renderSuggest(q) {
     if (r.image) thumb.style.backgroundImage = 'url("' + r.image.replace(/"/g, '\\"') + '")';
 
     var meta = document.createElement("div");
-    meta.className = "meta";
+    meta.className = "smeta";
 
     var name = document.createElement("div");
     name.className = "name";
@@ -2120,17 +2197,13 @@ deleteFromModal.addEventListener("click", function () {
   if (editingIndex >= 0) deleteRecipe(editingIndex);
 });
 
-document.getElementById("addIng").addEventListener("click", function () {
-  addIngRow();
+document.getElementById("addGroup").addEventListener("click", function () {
+  addIngBlock();
 });
 
-ingList.addEventListener("input", function (e) {
-  if (e.target && e.target.className === "grp") refreshGrpList();
-});
 
-ingList.addEventListener("change", function (e) {
-  if (e.target && e.target.className === "grp") spreadGroup(e.target.closest(".row"));
-});
+
+
 document.getElementById("addStep").addEventListener("click", function () {
   addEmptyRow(stepList, "Что делать на этом шаге", true, true);
 });
