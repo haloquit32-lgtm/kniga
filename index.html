@@ -555,18 +555,44 @@ h1.r-title{
 .ingBlock .ghead{display:flex; align-items:center; gap:.4rem; margin-bottom:.42rem}
 .field .ingBlock .ghead input{
   flex:1 1 0%; width:auto; min-width:0;
-  height:2.05rem; padding:0 .55rem;
-  background:#151515; border:1px solid rgba(255,255,255,.14);
-  border-radius:.42rem; color:#f0f0f0;
-  font-family:inherit; font-size:.78rem;
+  height:2.5rem; padding:0 .7rem;
+  background:#151515; border:1px solid rgba(255,255,255,.16);
+  border-radius:.45rem; color:#f5f5f5;
+  font-family:inherit; font-size:1.02rem; font-weight:600;
+  letter-spacing:-.005em;
   outline:none;
   transition:border-color .16s, background .16s;
 }
 .field .ingBlock .ghead input:focus{border-color:rgba(255,255,255,.42); background:#1b1b1b}
 .field .ingBlock .ghead input::placeholder{color:#6b6b6b}
+.ingBlock .ghead .del{
+  appearance:none; flex:none;
+  width:2rem; height:2rem; border-radius:.45rem;
+  border:1px solid rgba(255,255,255,.09); background:transparent;
+  color:#6e6e6e; font-size:.82rem; line-height:1;
+  display:flex; align-items:center; justify-content:center;
+  transition:color .18s, background .18s, border-color .18s;
+}
+.ingBlock .ghead .del:hover{color:#e8e8e8; background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.24)}
+.ingBlock .ghead .del:active{background:rgba(255,255,255,.12)}
 .ingBlock .rows .row{margin-bottom:.38rem}
 .ingBlock .rows .row:last-child{margin-bottom:0}
 .ingBlock .addrow{margin-top:.45rem; font-size:.71rem; padding:.34rem .62rem}
+@media (max-width:560px){
+  .ingBlock{padding:.45rem .42rem .4rem}
+  .ingBlock .ghead{gap:.35rem}
+  .field .ingBlock .ghead input{font-size:.98rem; height:2.4rem; padding:0 .6rem}
+  .ingBlock .ghead .del{width:2.4rem; height:2.4rem; font-size:.86rem}
+  .ingBlock .addrow{font-size:.73rem; padding:.4rem .7rem}
+}
+@media (max-width:380px){
+  .field .ingBlock .ghead input{font-size:.92rem; height:2.3rem; padding:0 .5rem}
+  .ingBlock .ghead .del{width:2.2rem; height:2.2rem}
+}
+@media (hover:none){
+  .ingBlock .ghead .del:hover{color:#6e6e6e; background:transparent; border-color:rgba(255,255,255,.09)}
+}
+
 .field .row input.txt{width:auto; flex:1 1 0%; min-width:0}
 
 .modal-foot{
@@ -579,6 +605,38 @@ h1.r-title{
 .modal-foot .spacer{flex:1}
 .modal-foot .ghost{height:2.2rem}
 .modal-foot .primary{height:2.2rem}
+
+/* ============ ДИАЛОГ ПОДТВЕРЖДЕНИЯ ============ */
+
+.modal.confirm{width:min(24rem,100%); animation:pop .18s ease-out}
+.modal.confirm .modal-body{padding:1.05rem 1.15rem 1.1rem; gap:.3rem; overflow:visible}
+.modal.confirm .confirm-q{
+  margin:0; font-size:.95rem; font-weight:600; line-height:1.45;
+  color:#f4f4f4; letter-spacing:.005em;
+}
+.modal.confirm .confirm-sub{
+  margin:.32rem 0 0; font-size:.82rem; line-height:1.5; color:#8b8b8b;
+}
+.modal.confirm .confirm-sub:empty{display:none}
+.modal.confirm .modal-foot{background:transparent; padding:.8rem 1.15rem .95rem}
+.primary.danger{background:#c23b2b; border-color:#c23b2b; color:#fff}
+.primary.danger:hover{background:#d34634; border-color:#d34634}
+
+/* ============ ТОСТ ============ */
+
+.toast{
+  position:fixed; left:50%; z-index:400;
+  bottom:calc(1.3rem + env(safe-area-inset-bottom, 0px));
+  max-width:min(26rem, calc(100% - 1.6rem));
+  background:#1c1c1c; border:1px solid rgba(255,255,255,.17);
+  color:#efefef; font-size:.83rem; line-height:1.45; text-align:center;
+  padding:.68rem 1rem; border-radius:.7rem;
+  box-shadow:0 18px 40px rgba(0,0,0,.65);
+  opacity:0; transform:translate(-50%, .9rem); pointer-events:none;
+  transition:opacity .2s ease, transform .2s ease;
+}
+.toast.show{opacity:1; transform:translate(-50%, 0)}
+@media (prefers-reduced-motion:reduce){ .toast{transition:none} }
 
 @keyframes flash{
   0%{box-shadow:0 .3em 1em rgba(0,0,0,.35), inset 0 0 0 0 rgba(0,0,0,0)}
@@ -880,7 +938,6 @@ html,body{max-width:100%; overflow-x:hidden}
       <div class="field">
         <label>Ингредиенты <span style="text-transform:none;letter-spacing:0;color:#5e5e5e">(по разделам — по желанию)</span></label>
         <div id="ingBlocks"></div>
-        <datalist id="grpList"></datalist>
         <button class="addrow" id="addGroup" type="button">+ раздел</button>
       </div>
 
@@ -905,8 +962,80 @@ html,body{max-width:100%; overflow-x:hidden}
   </div>
 </div>
 
+<!-- ============ ПОДТВЕРЖДЕНИЕ ============ -->
+
+<div class="modal-backdrop" id="confirmDlg">
+  <div class="modal confirm" role="dialog" aria-modal="true" aria-labelledby="confirmQ">
+    <div class="modal-body">
+      <p class="confirm-q" id="confirmQ"></p>
+      <p class="confirm-sub" id="confirmSub"></p>
+    </div>
+    <div class="modal-foot">
+      <div class="spacer"></div>
+      <button class="ghost" id="confirmNo" type="button">Отмена</button>
+      <button class="primary danger" id="confirmYes" type="button">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 "use strict";
+
+/* ============================================================
+   0. ДИАЛОГИ
+   ============================================================ */
+
+var confirmDlg   = document.getElementById("confirmDlg");
+var confirmQEl   = document.getElementById("confirmQ");
+var confirmSubEl = document.getElementById("confirmSub");
+var confirmYes   = document.getElementById("confirmYes");
+var confirmNo    = document.getElementById("confirmNo");
+var confirmCb    = null;
+
+function askConfirm(o) {
+  o = o || {};
+  confirmQEl.textContent   = o.title || "";
+  confirmSubEl.textContent = o.text  || "";
+  confirmYes.textContent   = o.ok     || "ОК";
+  confirmNo.textContent    = o.cancel || "Отмена";
+  confirmYes.className     = "primary" + (o.danger === false ? "" : " danger");
+  confirmCb = typeof o.onOk === "function" ? o.onOk : null;
+  confirmDlg.classList.add("open");
+  setTimeout(function () { try { confirmYes.focus(); } catch (e) {} }, 30);
+}
+
+function closeConfirm() {
+  confirmDlg.classList.remove("open");
+  confirmCb = null;
+}
+
+confirmNo.addEventListener("click", closeConfirm);
+confirmYes.addEventListener("click", function () {
+  var cb = confirmCb;
+  closeConfirm();
+  if (cb) cb();
+});
+confirmDlg.addEventListener("click", function (e) {
+  if (e.target === confirmDlg) closeConfirm();
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && confirmDlg.classList.contains("open")) {
+    e.stopImmediatePropagation();
+    closeConfirm();
+  }
+}, true);
+
+var toastEl = document.getElementById("toast");
+var toastTm = null;
+
+function toast(msg, ms) {
+  toastEl.textContent = String(msg || "");
+  toastEl.classList.add("show");
+  if (toastTm) clearTimeout(toastTm);
+  toastTm = setTimeout(function () { toastEl.classList.remove("show"); }, ms || 2600);
+}
 
 /* ============================================================
    1. ХРАНИЛИЩЕ
@@ -964,7 +1093,7 @@ function saveRecipes() {
     localStorage.setItem(LS_KEY, JSON.stringify(recipes));
     return true;
   } catch (e) {
-    alert("Не удалось сохранить: хранилище браузера заполнено.\nПопробуйте уменьшить количество или размер фотографий.");
+    toast("Не удалось сохранить: хранилище заполнено. Уменьшите количество или размер фотографий.", 4200);
     return false;
   }
 }
@@ -1518,7 +1647,6 @@ var fImgUrl    = document.getElementById("fImgUrl");
 var fileInput  = document.getElementById("fileInput");
 var imgPreview = document.getElementById("imgPreview");
 var ingBlocksEl = document.getElementById("ingBlocks");
-var grpList    = document.getElementById("grpList");
 var stepList   = document.getElementById("stepList");
 var deleteFromModal = document.getElementById("deleteFromModal");
 
@@ -1565,7 +1693,6 @@ function makeRow(placeholder, multiline, withGroup) {
     ginput.type = "text";
     ginput.className = "grp";
     ginput.placeholder = "раздел";
-    ginput.setAttribute("list", "grpList");
     ginput.setAttribute("autocomplete", "off");
     ginput.setAttribute("spellcheck", "false");
     row.appendChild(ginput);
@@ -1651,7 +1778,6 @@ function addIngRowTo(block) {
   var rows = block.querySelector(".rows");
   var row = ingRowEl("");
   rows.appendChild(row);
-  refreshGrpList();
   var f = row.querySelector(".txt");
   if (f) f.focus();
   return row;
@@ -1668,11 +1794,9 @@ function makeIngBlock(name, items) {
   var ginput = document.createElement("input");
   ginput.type = "text";
   ginput.className = "gname";
-  ginput.setAttribute("list", "grpList");
   ginput.setAttribute("autocomplete", "off");
   ginput.setAttribute("spellcheck", "false");
   ginput.value = name || "";
-  ginput.addEventListener("input", refreshGrpList);
   head.appendChild(ginput);
 
   var del = document.createElement("button");
@@ -1719,7 +1843,6 @@ function removeIngBlock(block) {
     addIngRowTo(block);
   }
   renumberIngBlocks();
-  refreshGrpList();
 }
 
 function fillIngBlocks(list) {
@@ -1730,14 +1853,12 @@ function fillIngBlocks(list) {
     ingBlocksEl.appendChild(makeIngBlock(g.name, g.items));
   });
   renumberIngBlocks();
-  refreshGrpList();
 }
 
 function addIngBlock() {
   var block = makeIngBlock("", ["", ""]);
   ingBlocksEl.appendChild(block);
   renumberIngBlocks();
-  refreshGrpList();
   var inp = block.querySelector(".gname");
   if (inp) inp.focus();
   if (block.scrollIntoView) block.scrollIntoView({ block: "nearest" });
@@ -1756,27 +1877,6 @@ function readIngBlocks() {
     }
   }
   return out;
-}
-
-/** Подсказки разделов: уже введённые здесь + из других рецептов. */
-function refreshGrpList() {
-  var seen = {}, names = [];
-  function addName(v) {
-    var t = String(v || "").trim();
-    var k = t.toLowerCase();
-    if (!t || seen[k]) return;
-    seen[k] = 1;
-    names.push(t);
-  }
-  var here = ingBlocksEl.querySelectorAll(".gname");
-  for (var i = 0; i < here.length; i++) addName(here[i].value);
-  for (var j = 0; j < recipes.length; j++) {
-    var list = recipes[j].ing || [];
-    for (var k = 0; k < list.length; k++) addName(list[k].g);
-  }
-  grpList.innerHTML = names.map(function (n) {
-    return '<option value="' + esc(n) + '"></option>';
-  }).join("");
 }
 
 function updateImgPreview() {
@@ -1863,7 +1963,17 @@ function saveEditor() {
 function deleteRecipe(index) {
   if (index < 0 || index >= recipes.length) return;
   var name = recipes[index].title || "без названия";
-  if (!confirm("Удалить рецепт «" + name + "»?\nЭто действие нельзя отменить.")) return;
+
+  askConfirm({
+    title: "Удалить рецепт «" + name + "»?",
+    text: "Это действие нельзя отменить.",
+    ok: "Удалить",
+    onOk: function () { doDeleteRecipe(index); }
+  });
+}
+
+function doDeleteRecipe(index) {
+  if (index < 0 || index >= recipes.length) return;
 
   recipes.splice(index, 1);
   saveRecipes();
@@ -1884,7 +1994,7 @@ function deleteRecipe(index) {
 
 function readImageFile(file) {
   if (!file) return;
-  if (!/^image\//.test(file.type)) { alert("Это не изображение."); return; }
+  if (!/^image\//.test(file.type)) { toast("Это не изображение."); return; }
 
   var reader = new FileReader();
   reader.onload = function (ev) {
@@ -1912,7 +2022,7 @@ function readImageFile(file) {
       fImgUrl.value = "";
       updateImgPreview();
     };
-    img.onerror = function () { alert("Не удалось прочитать изображение."); };
+    img.onerror = function () { toast("Не удалось прочитать изображение."); };
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
