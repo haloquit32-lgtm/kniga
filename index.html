@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>Книга рецептов</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+
+:root{
+  --pw:600px;
+  --ph:810px;
+
+  --txt:#f2f2f2;
+  --line:rgba(255,255,255,.13);
+
+  --ink:#0f0f0f;
+  --ink2:rgba(15,15,15,.62);
+  --hair:rgba(15,15,15,.13);
+}
+
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(1200px 700px at 50% -12%, #202020 0%, rgba(32,32,32,0) 62%),
+    radial-gradient(900px 600px at 50% 118%, #1a1a1a 0%, rgba(26,26,26,0) 62%),
+    #080808;
+  color:var(--txt);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  display:flex; flex-direction:column;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ============ ВЕРХНЯЯ ПАНЕЛЬ ============ */
+
+.topbar{
+  flex:none;
+  display:flex; align-items:center; gap:1rem;
+  padding:.7rem 1.15rem;
+  position:relative; z-index:60;
+}
+.brand{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:.78rem; letter-spacing:.26em; text-transform:uppercase;
+  color:#e9e9e9; white-space:nowrap;
+}
+.brand span{color:#6f6f6f}
+
+.searchwrap{position:relative; flex:1 1 0; min-width:0; max-width:26rem; margin:0 auto}
+.searchbox{
+  display:flex; align-items:center; gap:.5rem; min-width:0;
+  height:2.3rem; padding:0 .85rem;
+  background:#131313;
+  border:1px solid var(--line);
+  border-radius:999px;
+  transition:border-color .18s, background .18s;
+}
+.searchbox:focus-within{border-color:rgba(255,255,255,.42); background:#1a1a1a}
+.searchbox svg{flex:none; opacity:.5}
+#search{
+  flex:1 1 0; width:0; min-width:0;
+  background:none; border:none; outline:none;
+  color:var(--txt); font-size:.85rem; font-family:inherit;
+}
+#search::placeholder{color:#666}
+
+.suggest{
+  position:absolute; top:calc(100% + .45rem); left:0; right:0;
+  margin:0; padding:.35rem; list-style:none;
+  background:#151515;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:.75rem;
+  box-shadow:0 22px 50px rgba(0,0,0,.7);
+  max-height:19rem; overflow:auto;
+  display:none;
+}
+.suggest.open{display:block}
+.suggest li{
+  display:flex; align-items:center; gap:.65rem;
+  padding:.5rem .6rem; border-radius:.5rem;
+  cursor:pointer; font-size:.83rem; color:#d8d8d8;
+}
+.suggest li.active,.suggest li:hover{background:#262626; color:#fff}
+.suggest li .thumb{
+  width:2.1rem; height:2.1rem; border-radius:.35rem; flex:none;
+  background:#0c0c0c center/cover no-repeat;
+  border:1px solid rgba(255,255,255,.12);
+}
+.suggest li .meta{min-width:0; flex:1}
+.suggest li .name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.suggest li .name b{color:#fff; font-weight:700}
+.suggest li .sub{font-size:.68rem; color:#767676; margin-top:.1rem;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.suggest .none{padding:.7rem .6rem; color:#6d6d6d; font-size:.8rem; cursor:default}
+.suggest .none:hover{background:none}
+
+/* ============ КНОПКИ ============ */
+
+button{font-family:inherit; cursor:pointer}
+.primary{
+  appearance:none; border:1px solid #f2f2f2;
+  background:#f2f2f2; color:#0a0a0a;
+  height:2.3rem; padding:0 1rem; border-radius:999px;
+  font-size:.8rem; font-weight:600; letter-spacing:.01em;
+  white-space:nowrap;
+  transition:background .18s, color .18s, transform .15s;
+}
+.primary:hover{background:#fff; border-color:#fff}
+.primary:active{transform:scale(.97)}
+
+.ghost{
+  appearance:none;
+  border:1px solid var(--line);
+  background:transparent; color:#dcdcdc;
+  height:2.1rem; padding:0 .9rem; border-radius:999px;
+  font-size:.77rem;
+  transition:background .18s, border-color .18s, color .18s, opacity .18s;
+}
+.ghost:hover:not(:disabled){background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.32); color:#fff}
+.ghost:disabled{opacity:.26; cursor:default}
+
+/* ============ СЦЕНА ============ */
+
+.stage{
+  flex:1; min-height:0;
+  display:flex; align-items:center; justify-content:center;
+  padding:.3rem .5rem;
+  position:relative;
+}
+
+.sizer{position:relative; perspective:2600px; perspective-origin:50% 44%}
+.sizer.single{overflow:hidden; border-radius:4px}
+
+.book{
+  position:absolute; top:0; left:0;
+  width:calc(var(--pw) * 2);
+  height:var(--ph);
+  transform-style:preserve-3d;
+}
+.book.single{width:var(--pw)}
+
+.book-base{
+  position:absolute; inset:0; z-index:0;
+  border-radius:.5em;
+  transform:translateZ(-1px);
+  background:linear-gradient(155deg,#1c1c1c,#050505 72%);
+  box-shadow:0 1.8em 4em rgba(0,0,0,.68);
+}
+.book.single .book-base{display:none}
+
+.leaf{
+  position:absolute; top:0; left:50%;
+  width:50%; height:100%;
+  transform-origin:left center;
+  transform-style:preserve-3d;
+  transition:transform .82s cubic-bezier(.36,.05,.19,1);
+  will-change:transform;
+  cursor:pointer;
+}
+.leaf.flipped{transform:rotateY(-180deg)}
+.leaf.fast{transition-duration:.5s}
+.book.single .leaf{left:0; width:100%}
+.book.single .leaf .face.back{display:none}
+
+.face{
+  position:absolute; inset:0;
+  overflow:hidden;
+  font-size:calc(var(--pw) * .0345);
+  font-family:Georgia,"Times New Roman",serif;
+  color:var(--ink);
+  background:linear-gradient(180deg,#ffffff 0%,#fbfbfb 58%,#f5f5f5 100%);
+  padding:1.75em 2.1em;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  box-shadow:0 .3em 1em rgba(0,0,0,.35);
+}
+.face.front{border-radius:.15em .4em .4em .15em}
+.face.back{transform:rotateY(180deg); border-radius:.4em .15em .15em .4em}
+
+.face::before{
+  content:""; position:absolute; top:0; bottom:0; width:3.4em;
+  pointer-events:none; z-index:2;
+}
+.face.front::before{left:0; background:linear-gradient(to right, rgba(0,0,0,.15), rgba(0,0,0,0))}
+.face.back::before{right:0; background:linear-gradient(to left, rgba(0,0,0,.15), rgba(0,0,0,0))}
+
+.fit{
+  position:relative; z-index:3;
+  display:flex; flex-direction:column;
+  height:100%; overflow:hidden;
+}
+/* центрируется по вертикали, но не обрезается при переполнении */
+.vert{margin:auto 0; width:100%}
+
+/* ============ ТИПОГРАФИКА КНИГИ ============ */
+
+.kicker{
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.62em; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--ink2); font-weight:600;
+}
+
+h1.r-title{
+  font-size:1.95em; line-height:1.04; font-weight:400;
+  margin:.22em 0 0; letter-spacing:-.022em;
+}
+.rule{width:2.4em; height:1.5px; background:var(--ink); margin-top:.7em; border-radius:1px}
+
+.meta{
+  display:flex; flex-wrap:wrap; gap:.35em .9em;
+  margin-top:.62em;
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.66em; letter-spacing:.05em;
+  color:var(--ink2); text-transform:uppercase;
+}
+.meta span{display:flex; align-items:center; gap:.35em}
+.meta span+span::before{content:""; width:2px; height:2px; background:currentColor; border-radius:50%; opacity:.5}
+
+.runhead{padding-bottom:.8em; border-bottom:1px solid var(--hair)}
+.runhead h2{
+  font-size:1.42em; font-weight:400; line-height:1.1;
+  margin:0; letter-spacing:-.022em;
+}
+.runhead .meta{margin-top:.5em}
+
+.sec{
+  display:flex; align-items:center; gap:.55em;
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.63em; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--ink);
+  margin:1.35em 0 .5em;
+}
+.sec::after{content:""; flex:1; height:1px; background:var(--hair)}
+.sec.top{margin-top:0}
+.sec.top::before{content:""; width:.3em; height:.3em; background:var(--ink); border-radius:50%; opacity:.5; margin-right:.15em}
+.cnt{font-size:.9em; letter-spacing:0; font-weight:600; color:var(--ink2)}
+
+.photo{
+  flex:1 1 auto;
+  min-height:8.5em;
+  max-height:15.5em;
+  margin-bottom:.7em;
+  border-radius:.12em;
+  overflow:hidden;
+  background:#ededed;
+  position:relative;
+}
+.photo img{
+  position:absolute; inset:0;
+  width:100%; height:100%; object-fit:cover; display:block;
+  filter:saturate(1.08) contrast(1.02);
+}
+.photo.ph-empty{
+  display:flex; align-items:center; justify-content:center;
+  background:
+    radial-gradient(circle at 30% 22%, #f5f5f5 0%, rgba(245,245,245,0) 62%),
+    linear-gradient(135deg,#efefef,#e4e4e4);
+  border:1px dashed rgba(15,15,15,.14);
+}
+.photo.ph-empty span{
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.56em; letter-spacing:.28em; text-transform:uppercase; color:#a2a2a2;
+}
+
+.ing{list-style:none; margin:0; padding:0}
+.ing li{
+  position:relative;
+  padding:.34em 0 .34em 1.05em;
+  font-size:.85em; line-height:1.35;
+  border-bottom:1px solid rgba(15,15,15,.09);
+}
+.ing li:last-child{border-bottom:none}
+.ing li::before{
+  content:""; position:absolute; left:.1em; top:.85em;
+  width:.3em; height:.3em; border-radius:50%; background:var(--ink); opacity:.55;
+}
+
+.steps{list-style:none; counter-reset:s; margin:0; padding:0}
+.steps li{
+  counter-increment:s;
+  position:relative;
+  padding:0 0 .95em 2.15em;
+  font-size:.82em; line-height:1.52;
+}
+.steps li::before{
+  content:counter(s);
+  position:absolute; left:0; top:.02em;
+  width:1.55em; height:1.55em; border-radius:50%;
+  background:var(--ink); color:#fff;
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.74em; font-weight:600;
+  display:flex; align-items:center; justify-content:center;
+}
+
+.tip{
+  margin-top:1.2em;
+  border-top:1px solid var(--hair);
+  padding-top:.65em;
+  font-size:.76em; line-height:1.45;
+  color:var(--ink2);
+}
+.tip b{
+  color:var(--ink); font-weight:700;
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.85em; letter-spacing:.14em; text-transform:uppercase;
+  display:block; margin-bottom:.25em;
+}
+
+.pnum{
+  margin-top:auto; padding-top:.9em;
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.6em; letter-spacing:.2em;
+  text-align:center; color:rgba(15,15,15,.3);
+}
+.pnum.flat{margin-top:0}
+
+/* ============ ОБЛОЖКИ ============ */
+
+.face.cover{
+  padding:1.1em;
+  background:
+    linear-gradient(118deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(150deg,#1c1c1c 0%,#0b0b0b 55%,#000 100%);
+  color:#f5f5f5;
+}
+.cover .fit{
+  height:100%;
+  border:1px solid rgba(255,255,255,.2);
+  padding:2em 1.6em;
+  align-items:center; justify-content:center; text-align:center;
+}
+.ck-top{
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.58em; letter-spacing:.42em; text-transform:uppercase;
+  color:rgba(255,255,255,.55);
+}
+.ck-orn{margin:1.5em 0; color:rgba(255,255,255,.45); font-size:.8em; letter-spacing:.7em}
+.ck-title{
+  font-size:2.5em; line-height:1.02; font-weight:400; margin:0;
+  letter-spacing:-.03em; color:#fff;
+}
+.ck-title em{font-style:italic; color:#9a9a9a; font-size:.6em; letter-spacing:.01em}
+.ck-line{width:3em; height:1px; background:rgba(255,255,255,.4); margin:1.3em 0}
+.ck-sub{font-size:.78em; line-height:1.55; color:rgba(255,255,255,.6); margin:0; font-style:italic}
+.ck-foot{
+  margin-top:2em;
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.56em; letter-spacing:.26em; text-transform:uppercase;
+  color:rgba(255,255,255,.35);
+}
+
+.face.back-cover{padding:1.1em; background:linear-gradient(150deg,#161616,#000 70%); color:#f5f5f5}
+.back-cover .fit{align-items:center; justify-content:center; text-align:center; gap:.5em}
+.back-cover .mark{font-size:1.8em; color:rgba(255,255,255,.28)}
+.back-cover .txt{
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.56em; letter-spacing:.34em; text-transform:uppercase;
+  color:rgba(255,255,255,.35);
+}
+
+.face.blank{background:linear-gradient(160deg,#fafafa,#f0f0f0)}
+
+.empty-wrap{align-items:center; justify-content:center; text-align:center}
+.empty-wrap .orn{font-size:1.6em; color:#c9c9c9; letter-spacing:.4em; margin-bottom:.5em}
+.empty-wrap h2{font-size:1.5em; font-weight:400; margin:0 0 .5em; letter-spacing:-.02em}
+.empty-wrap p{
+  font-size:.82em; line-height:1.6; color:var(--ink2);
+  font-style:italic; margin:0; max-width:15em;
+}
+.empty-wrap .hint2{
+  margin-top:1.6em;
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.58em; letter-spacing:.24em; text-transform:uppercase; color:#9c9c9c;
+}
+
+/* ============ НИЖНЯЯ ПАНЕЛЬ ============ */
+
+.controls{
+  flex:none;
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center; gap:1rem;
+  padding:.15rem 1.2rem 1rem;
+}
+.ctrl-left{justify-self:start}
+.ctrl-center{display:flex; align-items:center; justify-self:center}
+.ctrl-right{display:flex; align-items:center; gap:.5rem; justify-self:end}
+
+#counter{
+  font-size:.72rem; letter-spacing:.3em;
+  color:#6a6a6a; text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ============ МОДАЛКА ============ */
+
+.modal-backdrop{
+  position:fixed; inset:0; z-index:200;
+  background:rgba(0,0,0,.72);
+  backdrop-filter:blur(6px);
+  display:none; align-items:center; justify-content:center;
+  padding:1.2rem;
+}
+.modal-backdrop.open{display:flex}
+
+.modal{
+  width:min(46rem,100%);
+  max-height:calc(100vh - 2.4rem);
+  background:#121212;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:1rem;
+  display:flex; flex-direction:column;
+  overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.8);
+  animation:pop .22s ease-out;
+}
+@keyframes pop{from{opacity:0; transform:translateY(10px) scale(.985)} to{opacity:1; transform:none}}
+
+.modal-head{
+  flex:none; display:flex; align-items:center; justify-content:space-between;
+  padding:1rem 1.2rem; border-bottom:1px solid rgba(255,255,255,.1);
+}
+.modal-head h2{margin:0; font-size:.95rem; font-weight:600; letter-spacing:.02em; color:#f2f2f2}
+.icon-x{
+  appearance:none; border:none; background:none; color:#8a8a8a;
+  font-size:1.1rem; line-height:1; padding:.35rem .5rem; border-radius:.4rem;
+}
+.icon-x:hover{background:rgba(255,255,255,.1); color:#fff}
+
+.modal-body{
+  flex:1; min-height:0; overflow:auto;
+  padding:1.1rem 1.2rem 1.4rem;
+  display:flex; flex-direction:column; gap:1.05rem;
+}
+.modal-body::-webkit-scrollbar{width:10px}
+.modal-body::-webkit-scrollbar-thumb{background:#2e2e2e; border-radius:10px; border:3px solid #121212}
+
+.field{display:flex; flex-direction:column; gap:.45rem}
+.field > label{
+  font-size:.68rem; letter-spacing:.16em; text-transform:uppercase;
+  color:#8a8a8a; font-weight:600;
+}
+.field input[type=text],
+.field input[type=number],
+.field textarea{
+  width:100%;
+  background:#1b1b1b;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:.55rem;
+  color:#f0f0f0; font-family:inherit; font-size:.86rem;
+  padding:.6rem .75rem;
+  outline:none;
+  transition:border-color .16s, background .16s;
+}
+.field input:focus,.field textarea:focus{border-color:rgba(255,255,255,.42); background:#212121}
+.field textarea{resize:vertical; min-height:2.6rem; line-height:1.45}
+.field input::placeholder,.field textarea::placeholder{color:#5e5e5e}
+.field input.invalid{
+  border-color:#fff;
+  box-shadow:0 0 0 2px rgba(255,255,255,.22);
+}
+
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:.9rem}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+
+.img-picker{display:flex; gap:.9rem; align-items:flex-start}
+.img-preview{
+  width:8.5rem; height:5.6rem; flex:none;
+  border-radius:.55rem; overflow:hidden;
+  background:#1b1b1b center/cover no-repeat;
+  border:1px dashed rgba(255,255,255,.2);
+  display:flex; align-items:center; justify-content:center;
+  color:#5e5e5e; font-size:.68rem; text-align:center; padding:.3rem;
+}
+.img-preview.filled{border-style:solid; border-color:rgba(255,255,255,.16)}
+.img-preview img{width:100%; height:100%; object-fit:cover; display:block}
+.img-actions{flex:1; display:flex; flex-direction:column; gap:.5rem; min-width:0}
+.img-actions .row-btns{display:flex; gap:.5rem}
+.img-actions .ghost{height:2rem; font-size:.75rem; padding:0 .8rem}
+.img-actions input{width:100%}
+
+.rowlist{display:flex; flex-direction:column; gap:.4rem}
+.row{display:flex; gap:.45rem; align-items:flex-start}
+.row input,.row textarea{
+  flex:1; min-width:0;
+  background:#1b1b1b; border:1px solid rgba(255,255,255,.13);
+  border-radius:.5rem; color:#eee; font-family:inherit; font-size:.84rem;
+  padding:.48rem .65rem; outline:none;
+  transition:border-color .16s, background .16s;
+}
+.row input:focus,.row textarea:focus{border-color:rgba(255,255,255,.4); background:#212121}
+.row textarea{resize:vertical; min-height:2.3rem; line-height:1.4}
+.row .del{
+  appearance:none; flex:none;
+  width:1.9rem; height:1.9rem; border-radius:.45rem;
+  border:1px solid rgba(255,255,255,.1); background:transparent;
+  color:#777; font-size:.85rem; line-height:1;
+  display:flex; align-items:center; justify-content:center;
+}
+.row .del:hover{color:#fff; background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.3)}
+.row .idx{
+  width:1.5rem; flex:none; text-align:center; padding-top:.5rem;
+  font-size:.72rem; color:#5e5e5e;
+  font-variant-numeric:tabular-nums;
+}
+
+.addrow{
+  appearance:none; margin-top:.15rem;
+  align-self:flex-start;
+  border:1px dashed rgba(255,255,255,.2);
+  background:transparent; color:#a0a0a0;
+  border-radius:.5rem; padding:.42rem .8rem;
+  font-size:.75rem;
+  transition:color .16s, border-color .16s, background .16s;
+}
+.addrow:hover{color:#fff; border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.05)}
+
+.modal-foot{
+  flex:none;
+  display:flex; align-items:center; gap:.6rem;
+  padding:.9rem 1.2rem;
+  border-top:1px solid rgba(255,255,255,.1);
+  background:#0f0f0f;
+}
+.modal-foot .spacer{flex:1}
+.modal-foot .ghost{height:2.2rem}
+.modal-foot .primary{height:2.2rem}
+
+@keyframes flash{
+  0%{box-shadow:0 .3em 1em rgba(0,0,0,.35), inset 0 0 0 0 rgba(0,0,0,0)}
+  16%{box-shadow:0 .3em 1em rgba(0,0,0,.35), inset 0 0 0 4px rgba(0,0,0,.6)}
+  70%{box-shadow:0 .3em 1em rgba(0,0,0,.35), inset 0 0 0 4px rgba(0,0,0,.28)}
+  100%{box-shadow:0 .3em 1em rgba(0,0,0,.35), inset 0 0 0 0 rgba(0,0,0,0)}
+}
+.flash{animation:flash 1.15s ease-out}
+
+@media (max-width:860px){
+  .brand{font-size:.66rem; letter-spacing:.18em}
+  .topbar{gap:.6rem; padding:.6rem .75rem}
+  .searchwrap{max-width:none}
+  .controls{grid-template-columns:1fr; gap:.55rem; padding:.4rem .8rem .9rem}
+  .ctrl-left{display:none}
+  .ctrl-right{justify-self:center}
+  .ctrl-center{justify-self:center}
+}
+/* ============ ВЫБОР ВРЕМЕНИ ============ */
+.time-wrap{display:flex; flex-direction:column; gap:.6rem}
+.stepper{
+  display:flex; align-items:center; gap:.2rem; width:fit-content;
+  background:#1b1b1b; border:1px solid rgba(255,255,255,.14);
+  border-radius:.55rem; padding:.22rem;
+  transition:border-color .16s, background .16s;
+}
+.stepper:focus-within{border-color:rgba(255,255,255,.42); background:#212121}
+.stepper input[type=number]{
+  width:4.4rem; text-align:center;
+  background:none; border:none; outline:none;
+  color:#f0f0f0; font-family:inherit; font-size:.98rem; font-weight:500;
+  font-variant-numeric:tabular-nums;
+  -moz-appearance:textfield; appearance:textfield;
+}
+.stepper input[type=number]::-webkit-outer-spin-button,
+.stepper input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+.stepper .unit{font-size:.72rem; color:#7e7e7e; letter-spacing:.06em; padding:0 .45rem 0 .1rem}
+.stepper .step-btn{
+  appearance:none; width:1.95rem; height:1.95rem; flex:none;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:.42rem; border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.05); color:#e8e8e8;
+  font-size:1.05rem; line-height:1;
+  transition:background .15s, border-color .15s, transform .12s;
+}
+.stepper .step-btn:hover{background:rgba(255,255,255,.13); border-color:rgba(255,255,255,.3)}
+.stepper .step-btn:active{transform:scale(.93)}
+.chips{display:flex; flex-wrap:wrap; gap:.35rem}
+.chips button{
+  appearance:none; border:1px solid rgba(255,255,255,.13);
+  background:transparent; color:#b4b4b4;
+  height:1.8rem; padding:0 .72rem; border-radius:999px;
+  font-size:.74rem; letter-spacing:.02em; white-space:nowrap;
+  transition:background .15s, color .15s, border-color .15s;
+}
+.chips button:hover{background:rgba(255,255,255,.08); color:#fff; border-color:rgba(255,255,255,.28)}
+.chips button.on{background:#f2f2f2; border-color:#f2f2f2; color:#0a0a0a; font-weight:600}
+@media (max-width:560px){ .stepper{width:100%; justify-content:space-between} .stepper input[type=number]{width:100%} }
+/* ============================================================
+   МОБИЛЬНОЕ ПРИЛОЖЕНИЕ
+   ============================================================ */
+
+html{-webkit-text-size-adjust:100%; text-size-adjust:100%}
+html,body{
+  height:100%;
+  overscroll-behavior:none;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none; user-select:none;
+  touch-action:manipulation;
+  background:#080808;
+}
+input,textarea{-webkit-user-select:text; user-select:text; -webkit-touch-callout:default}
+img{-webkit-user-drag:none; user-drag:none; pointer-events:none}
+button,.leaf{cursor:default}
+button{touch-action:manipulation}
+
+/* отступы под системные панели */
+.topbar{
+  padding-top:calc(.7rem + env(safe-area-inset-top, 0px));
+  padding-left:calc(1.15rem + env(safe-area-inset-left, 0px));
+  padding-right:calc(1.15rem + env(safe-area-inset-right, 0px));
+}
+.controls{padding-bottom:calc(.55rem + env(safe-area-inset-bottom, 0px))}
+.modal-backdrop{padding:calc(.7rem + env(safe-area-inset-top, 0px)) .7rem calc(.7rem + env(safe-area-inset-bottom, 0px))}
+.modal{max-height:calc(100vh - 1.4rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))}
+
+/* крупнее зоны нажатия */
+.primary{height:2.6rem; padding:0 1.15rem}
+.ghost{height:2.45rem; padding:0 1.05rem}
+.icon-x{padding:.55rem .65rem}
+.suggest li{padding:.62rem .65rem}
+.chips button{height:2.1rem}
+
+/* модалка на телефоне — почти на весь экран */
+@media (max-width:560px){
+  .modal{width:100%; border-radius:.85rem}
+  .modal-body{padding:1rem 1rem 1.2rem; gap:.95rem}
+  .modal-foot{padding-bottom:calc(1rem + env(safe-area-inset-bottom, 0px))}
+  .img-picker{gap:.7rem}
+  .searchwrap{max-width:none}
+}
+
+/* без «липких» состояний после тапа */
+
+/* ============================================================
+   МОБИЛЬНЫЙ РАСКЛАД — СЕТКА БЕЗ ПЕРЕПОЛНЕНИЯ
+   ============================================================ */
+
+html,body{max-width:100%; overflow-x:hidden}
+.searchwrap,.searchbox,#search{min-width:0}
+
+/* подсказки по устройству */
+.touchonly{display:none}
+@media (hover:none){ .kbonly{display:none} .touchonly{display:block} }
+
+@media (max-width:700px){
+  /* шапка в два ряда: логотип + кнопка, поиск на всю ширину */
+  .topbar{
+    flex-wrap:wrap; align-items:center; gap:.5rem;
+    padding:.5rem .8rem .45rem;
+    padding-top:calc(.5rem + env(safe-area-inset-top, 0px));
+    padding-left:calc(.8rem + env(safe-area-inset-left, 0px));
+    padding-right:calc(.8rem + env(safe-area-inset-right, 0px));
+  }
+  .brand{order:1; flex:0 0 auto; font-size:.6rem; letter-spacing:.12em; color:#dcdcdc}
+  #addBtn{order:2; margin-left:auto; height:2.35rem; padding:0 .95rem; font-size:.75rem}
+  .searchwrap{order:3; flex:1 0 100%; max-width:none; margin:0}
+  .searchbox{height:2.5rem}
+  .suggest{top:calc(100% + .35rem)}
+
+  /* нижняя панель — один ряд */
+  .controls{
+    grid-template-columns:auto 1fr auto; gap:.5rem;
+    padding:.3rem .7rem .55rem;
+    padding-bottom:calc(.55rem + env(safe-area-inset-bottom, 0px));
+  }
+  .ctrl-left{display:none}
+  .ctrl-center{justify-self:start}
+  #counter{font-size:.66rem; letter-spacing:.2em; color:#5f5f5f}
+  .ctrl-right{justify-self:end; gap:.4rem}
+  .ctrl-right .ghost{height:2.1rem; padding:0 .75rem; font-size:.71rem}
+
+  .stage{padding:.2rem .4rem}
+}
+
+/* ============================================================
+   ОДИН РЕЦЕПТ — ОДНА СТРАНИЦА (телефон)
+   ============================================================ */
+
+@media (max-width:859px){
+  .face{padding:1.05em 1.2em; font-size:clamp(13px, 3.95vw, 16px)}
+  .face.one-page{overflow:hidden}
+
+  .fit.one{
+    overflow-y:auto; overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    touch-action:pan-y;
+    scrollbar-width:none;
+  }
+  .fit.one::-webkit-scrollbar{width:0; height:0; display:none}
+
+  /* мягкая подсказка: снизу есть ещё текст */
+  .face.has-scroll::after{
+    content:""; position:absolute; left:0; right:0; bottom:0; height:2.3em;
+    background:linear-gradient(to top, rgba(255,255,255,.97), rgba(255,255,255,0));
+    pointer-events:none; z-index:4;
+  }
+
+  .one .o-head{flex:none}
+  .one .kicker{font-size:.56em; letter-spacing:.22em; text-transform:uppercase; color:#8d8d8d}
+  .one .r-title{font-size:1.5em; line-height:1.08; margin:.1em 0 0; letter-spacing:-.02em; font-weight:400}
+  .one .rule{width:2.4em; height:1px; background:rgba(15,15,15,.4); margin:.55em 0 .45em}
+  .one .meta{display:flex; flex-wrap:wrap; gap:.55em; font-size:.6em; letter-spacing:.16em; text-transform:uppercase; color:#8d8d8d}
+  .one .photo{flex:none; height:9.4em; min-height:0; max-height:none; margin:.6em 0 .8em}
+  .one .sec{font-size:.6em; margin:.85em 0 .45em}
+  .one .sec .cnt{font-size:.92em}
+  .one .ing.two{
+    column-count:2; column-gap:1.1em;
+    -webkit-column-count:2; -webkit-column-gap:1.1em;
+  }
+  .one .ing.two li{
+    break-inside:avoid; -webkit-column-break-inside:avoid;
+    font-size:.8em; padding:.26em 0 .26em 1em;
+  }
+  .one .ing.two li::before{top:.7em; width:.26em; height:.26em}
+  .one .steps li{font-size:.86em; line-height:1.5; padding:0 0 .7em 1.95em}
+  .one .steps li::before{width:1.42em; height:1.42em; font-size:.66em}
+  .one .tip{margin-top:.85em; padding-top:.55em; font-size:.72em}
+  .one .pnum{font-size:.55em; padding-top:.75em}
+  .muted-note{font-size:.78em; color:var(--ink2); font-style:italic; margin:0}
+}
+@media (max-width:390px){
+  .brand{letter-spacing:.09em; font-size:.56rem}
+  #addBtn{padding:0 .8rem; font-size:.72rem}
+  .ctrl-right .ghost{padding:0 .6rem; font-size:.68rem}
+}
+
+@media (hover:none){
+  .ghost:hover:not(:disabled){background:transparent; border-color:var(--line); color:#dcdcdc}
+  .primary:hover{background:#f2f2f2; border-color:#f2f2f2}
+  .stepper .step-btn:hover{background:rgba(255,255,255,.05)}
+  .chips button:hover{background:transparent; color:#b4b4b4; border-color:rgba(255,255,255,.13)}
+  .suggest li:hover{background:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Книга <span>рецептов</span></div>
+
+  <div class="searchwrap">
+    <div class="searchbox">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>
+      </svg>
+      <input id="search" type="text" placeholder="Найти рецепт…" autocomplete="off" spellcheck="false">
+    </div>
+    <ul class="suggest" id="suggest"></ul>
+  </div>
+
+  <button class="primary" id="addBtn">+ Рецепт</button>
+</header>
+
+<div class="stage">
+  <div class="sizer" id="sizer">
+    <div class="book" id="book">
+      <div class="book-base"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="controls">
+  <div class="ctrl-left"></div>
+  <div class="ctrl-center"><span id="counter">1 / 1</span></div>
+  <div class="ctrl-right">
+    <button class="ghost" id="syncBtn" style="display:none" title="Обновить содержимое" aria-label="Обновить содержимое">⟳</button>
+    <button class="ghost" id="editBtn" disabled>Редактировать</button>
+    <button class="ghost" id="delBtn" disabled>Удалить</button>
+  </div>
+</nav>
+
+<!-- ============ РЕДАКТОР ============ -->
+
+<div class="modal-backdrop" id="modal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 id="modalTitle">Новый рецепт</h2>
+      <button class="icon-x" id="closeModal" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="modal-body" id="modalBody">
+      <div class="field">
+        <label for="fTitle">Название блюда</label>
+        <input id="fTitle" type="text" placeholder="Например, паста карбонара" maxlength="80">
+      </div>
+
+      <div class="field">
+        <label for="fCat">Категория</label>
+        <input id="fCat" type="text" placeholder="Десерт, суп, завтрак…" maxlength="30">
+      </div>
+
+      <div class="field">
+        <label for="fTime">Время приготовления</label>
+        <div class="time-wrap">
+          <div class="stepper">
+            <button type="button" class="step-btn" id="timeMinus" aria-label="Минус 5 минут">−</button>
+            <input id="fTime" type="number" min="0" max="1440" step="5" inputmode="numeric" placeholder="0" value="30">
+            <span class="unit">мин</span>
+            <button type="button" class="step-btn" id="timePlus" aria-label="Плюс 5 минут">+</button>
+          </div>
+          <div class="chips" id="timeChips">
+            <button type="button" data-min="15">15 мин</button>
+            <button type="button" data-min="30">30 мин</button>
+            <button type="button" data-min="45">45 мин</button>
+            <button type="button" data-min="60">1 ч</button>
+            <button type="button" data-min="90">1,5 ч</button>
+            <button type="button" data-min="120">2 ч</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Фото блюда</label>
+        <div class="img-picker">
+          <div class="img-preview" id="imgPreview">нет фото</div>
+          <div class="img-actions">
+            <div class="row-btns">
+              <button class="ghost" id="pickImg" type="button">Загрузить файл</button>
+              <button class="ghost" id="clearImg" type="button">Убрать</button>
+            </div>
+            <input id="fileInput" type="file" accept="image/*" hidden>
+            <input id="fImgUrl" type="text" placeholder="…или вставьте ссылку на картинку">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Ингредиенты</label>
+        <div class="rowlist" id="ingList"></div>
+        <button class="addrow" id="addIng" type="button">+ ингредиент</button>
+      </div>
+
+      <div class="field">
+        <label>Шаги приготовления</label>
+        <div class="rowlist" id="stepList"></div>
+        <button class="addrow" id="addStep" type="button">+ шаг</button>
+      </div>
+
+      <div class="field">
+        <label for="fTip">Совет <span style="text-transform:none;letter-spacing:0;color:#5e5e5e">(необязательно)</span></label>
+        <textarea id="fTip" rows="2" placeholder="Маленькая деталь, которая отличает хорошее блюдо от отличного"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="ghost" id="deleteFromModal" type="button" style="display:none">Удалить рецепт</button>
+      <div class="spacer"></div>
+      <button class="ghost" id="cancelBtn" type="button">Отмена</button>
+      <button class="primary" id="saveBtn" type="button">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. ХРАНИЛИЩЕ
+   ============================================================ */
+
+var LS_KEY = "recipe-book-mono-v1";
+var recipes = [];
+
+function loadRecipes() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (!raw) return [];
+    var data = JSON.parse(raw);
+    if (!Array.isArray(data)) return [];
+    return data.map(normalizeRecipe);
+  } catch (e) {
+    console.warn("Не удалось прочитать сохранённые рецепты:", e);
+    return [];
+  }
+}
+
+function normalizeRecipe(r) {
+  var ing = Array.isArray(r.ing) ? r.ing : [];
+  var steps = Array.isArray(r.steps) ? r.steps : [];
+  return {
+    id: r.id || uid(),
+    title: String(r.title || "").trim(),
+    category: String(r.category || "").trim(),
+    time: parseTimeMin(r.time),
+    image: typeof r.image === "string" ? r.image : "",
+    ing: ing.map(function (x) { return String(x).trim(); }).filter(Boolean),
+    steps: steps.map(function (x) { return String(x).trim(); }).filter(Boolean),
+    tip: String(r.tip || "").trim()
+  };
+}
+
+function saveRecipes() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(recipes));
+    return true;
+  } catch (e) {
+    alert("Не удалось сохранить: хранилище браузера заполнено.\nПопробуйте уменьшить количество или размер фотографий.");
+    return false;
+  }
+}
+
+function uid() {
+  return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function pad2(n) {
+  return (n < 10 ? "0" : "") + n;
+}
+
+/* ============================================================
+   2. СБОРКА СТРАНИЦ
+      Один рецепт = один разворот (2 страницы).
+      Стр.0 — обложка, далее пары страниц.
+      Разворот №k показывает страницы (2k−1, 2k).
+   ============================================================ */
+
+function coverPage() {
+  return {
+    cls: "cover",
+    html:
+      '<div class="fit">' +
+        '<span class="ck-top">Личная кулинарная книга</span>' +
+        '<div class="ck-orn">✦ ✦ ✦</div>' +
+        '<h1 class="ck-title">Мои<br><em>рецепты</em></h1>' +
+        '<div class="ck-line"></div>' +
+        '<p class="ck-sub">Собирайте любимые блюда<br>в одну книгу</p>' +
+        '<span class="ck-foot">листайте дальше</span>' +
+      '</div>'
+  };
+}
+
+function emptyPages() {
+  var modeTxt = single
+    ? 'Один рецепт — одна страница: фото, ингредиенты и шаги сразу вместе.'
+    : 'Один рецепт — один разворот: слева фото и ингредиенты, справа шаги.';
+
+  var navTxt = single
+    ? 'Свайп влево или вправо листает рецепты. Если текст не влез — страница прокручивается вниз.'
+    : 'Клик по правой странице листает вперёд, по левой — назад.';
+
+  return [
+    {
+      cls: "",
+      html:
+        '<div class="fit empty-wrap">' +
+          '<div class="orn">✦</div>' +
+          '<h2>Книга пока пуста</h2>' +
+          '<p>Здесь будет ваш первый рецепт — с фотографией, ингредиентами и шагами.</p>' +
+          '<div class="hint2">нажмите «+ Рецепт» сверху</div>' +
+        '</div>'
+    },
+    {
+      cls: "",
+      html:
+        '<div class="fit empty-wrap">' +
+          '<div class="orn">✎</div>' +
+          '<h2>Как это работает</h2>' +
+          '<p>' + modeTxt + '</p>' +
+          '<p style="margin-top:.9em">' + navTxt + '</p>' +
+          '<div class="hint2 kbonly">стрелки на клавиатуре тоже работают</div><div class="hint2 touchonly">свайп влево или вправо листает страницы</div>' +
+        '</div>'
+    }
+  ];
+}
+
+function parseTimeMin(v) {
+  if (v === 0) return 0;
+  var str = String(v == null ? "" : v).trim().toLowerCase();
+  if (!str) return 0;
+  if (/^\d+$/.test(str)) return Math.min(1440, parseInt(str, 10));
+  var h = str.match(/(\d+(?:[.,]\d+)?)\s*(?:ч|час|h)/);
+  var m = str.match(/(\d+)\s*(?:м|min)/);
+  var total = 0;
+  if (h) total += Math.round(parseFloat(h[1].replace(",", ".")) * 60);
+  if (m) total += parseInt(m[1], 10);
+  if (!h && !m) {
+    var n = str.match(/\d+/);
+    if (n) total = parseInt(n[0], 10);
+  }
+  return Math.max(0, Math.min(1440, total));
+}
+
+function fmtTime(v) {
+  var min = parseTimeMin(v);
+  if (!min) return "";
+  if (min < 60) return min + " \u043c\u0438\u043d";
+  var h = Math.floor(min / 60);
+  var rest = min % 60;
+  return h + " \u0447" + (rest ? " " + rest + " \u043c\u0438\u043d" : "");
+}
+
+function metaHTML(r, withCategory) {
+  var parts = [];
+  if (withCategory !== false && r.category) parts.push('<span>' + esc(r.category) + '</span>');
+  var t = fmtTime(r.time);
+  if (t) parts.push('<span>' + esc(t) + '</span>');
+  if (!parts.length) return "";
+  return '<div class="meta">' + parts.join("") + '</div>';
+}
+
+function photoHTML(r) {
+  if (r.image) {
+    return '<div class="photo"><img src="' + esc(r.image) + '" alt="' + esc(r.title) + '"></div>';
+  }
+  return '<div class="photo ph-empty"><span>без фотографии</span></div>';
+}
+
+function introPage(r, pageNo) {
+  var ing = (r.ing && r.ing.length)
+    ? '<ul class="ing">' + r.ing.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"
+    : '<p style="font-size:.8em;color:var(--ink2);font-style:italic;margin:0">Ингредиенты не указаны.</p>';
+
+  return {
+    cls: "",
+    html:
+      '<div class="fit">' +
+        photoHTML(r) +
+        '<div class="kicker">' + esc(r.category || "рецепт") + '</div>' +
+        '<h1 class="r-title">' + esc(r.title || "Без названия") + '</h1>' +
+        '<div class="rule"></div>' +
+        metaHTML(r, false) +
+        '<h2 class="sec">Ингредиенты' +
+          (r.ing && r.ing.length ? '<span class="cnt">' + r.ing.length + '</span>' : '') +
+        '</h2>' +
+        ing +
+        '<div class="pnum">' + pageNo + '</div>' +
+      '</div>'
+  };
+}
+
+function stepsPage(r, pageNo) {
+  var steps = (r.steps && r.steps.length)
+    ? '<ol class="steps">' + r.steps.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>"
+    : '<p style="font-size:.8em;color:var(--ink2);font-style:italic;margin:0">Шаги пока не описаны.</p>';
+
+  var tip = r.tip ? '<div class="tip"><b>Совет</b>' + esc(r.tip) + '</div>' : "";
+
+  return {
+    cls: "",
+    html:
+      '<div class="fit">' +
+        '<div class="vert">' +
+          '<h2 class="sec top">Приготовление' +
+            (r.steps && r.steps.length ? '<span class="cnt">' + r.steps.length + '</span>' : '') +
+          '</h2>' +
+          steps +
+          tip +
+        '</div>' +
+        '<div class="pnum flat">' + pageNo + '</div>' +
+      '</div>'
+  };
+}
+
+function recipePageOne(r, pageNo) {
+  var ing = (r.ing && r.ing.length)
+    ? '<ul class="ing two">' + r.ing.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"
+    : '<p class="muted-note">Ингредиенты не указаны.</p>';
+
+  var steps = (r.steps && r.steps.length)
+    ? '<ol class="steps">' + r.steps.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>"
+    : '<p class="muted-note">Шаги пока не описаны.</p>';
+
+  var tip = r.tip ? '<div class="tip"><b>Совет</b>' + esc(r.tip) + '</div>' : "";
+
+  return {
+    cls: "one-page",
+    html:
+      '<div class="fit one">' +
+        '<div class="o-head">' +
+          '<div class="kicker">' + esc(r.category || "рецепт") + '</div>' +
+          '<h1 class="r-title">' + esc(r.title || "Без названия") + '</h1>' +
+          '<div class="rule"></div>' +
+          metaHTML(r, false) +
+        '</div>' +
+        photoHTML(r) +
+        '<h2 class="sec">Ингредиенты' +
+          (r.ing && r.ing.length ? '<span class="cnt">' + r.ing.length + '</span>' : '') +
+        '</h2>' +
+        ing +
+        '<h2 class="sec">Приготовление' +
+          (r.steps && r.steps.length ? '<span class="cnt">' + r.steps.length + '</span>' : '') +
+        '</h2>' +
+        steps +
+        tip +
+        '<div class="pnum flat">' + pageNo + '</div>' +
+      '</div>'
+  };
+}
+
+function buildPageList(onePage) {
+  var list = [];
+  list.push(coverPage());
+
+  if (recipes.length === 0) {
+    var e = emptyPages();
+    list.push(e[0]);
+    if (!onePage) list.push(e[1]);
+  } else if (onePage) {
+    recipes.forEach(function (r, i) {
+      list.push(recipePageOne(r, 2 + i));
+    });
+  } else {
+    recipes.forEach(function (r, i) {
+      list.push(introPage(r, 2 + i * 2));
+      list.push(stepsPage(r, 3 + i * 2));
+    });
+  }
+
+  if (!recipes.length) return list;   // пустая книга: только обложка + подсказки
+  return list;
+}
+
+function spreadOfRecipe(i) { return 1 + i; }
+function pageOfRecipe(i) { return single ? 1 + i : 1 + i * 2; }
+
+/* ============================================================
+   3. ДВИЖОК КНИГИ
+   ============================================================ */
+
+var sizer   = document.getElementById("sizer");
+var book    = document.getElementById("book");
+var counter = document.getElementById("counter");
+var editBtn = document.getElementById("editBtn");
+var delBtn  = document.getElementById("delBtn");
+
+var pages = [];
+var leaves = [];
+var current = 0;
+var maxCurrent = 0;
+var single = false;
+var busy = false;
+var touchX = null, touchY = null, swipedAt = 0;
+
+function build() {
+  var old = book.querySelectorAll(".leaf");
+  for (var k = 0; k < old.length; k++) old[k].parentNode.removeChild(old[k]);
+  leaves = [];
+
+  var step = single ? 1 : 2;
+
+  for (var i = 0; i < pages.length; i += step) {
+    var f = pages[i];
+    var b = single ? null : (pages[i + 1] || { cls: "blank", html: '<div class="fit"></div>' });
+
+    var el = document.createElement("div");
+    el.className = "leaf";
+
+    var html = '<div class="face front ' + (f.cls || "") + '">' + f.html + '</div>';
+    if (b) html += '<div class="face back ' + (b.cls || "") + '">' + b.html + '</div>';
+
+    el.innerHTML = html;
+    book.appendChild(el);
+    leaves.push(el);
+  }
+
+  maxCurrent = leaves.length - 1;
+  if (current > maxCurrent) current = maxCurrent;
+  if (current < 0) current = 0;
+
+  for (var j = 0; j < leaves.length; j++) {
+    if (j < current) leaves[j].classList.add("flipped");
+    else leaves[j].classList.remove("flipped");
+  }
+
+  updateZ();
+  updateUI();
+}
+
+function updateZ() {
+  var n = leaves.length;
+  for (var i = 0; i < n; i++) {
+    leaves[i].style.zIndex = leaves[i].classList.contains("flipped") ? i : n - i;
+  }
+}
+
+function currentRecipeIndex() {
+  if (single) {
+    if (current < 1 || current > recipes.length) return -1;
+    return current - 1;
+  }
+  if (current < 1 || current > recipes.length) return -1;
+  return current - 1;
+}
+
+function updateUI() {
+  var pos = Math.min(current, maxCurrent);
+  counter.textContent = pad2(pos + 1) + " / " + pad2(leaves.length);
+
+  var ri = currentRecipeIndex();
+  var has = ri >= 0 && ri < recipes.length;
+  editBtn.disabled = busy || !has;
+  delBtn.disabled  = busy || !has;
+}
+
+function go(dir) {
+  if (busy) return;
+  // последний лист уже открыт — дальше листать некуда, книгу не закрываем
+  if (dir > 0 && current >= maxCurrent) return;
+  if (dir < 0 && current <= 0) return;
+
+  var i = dir > 0 ? current : current - 1;
+  if (i < 0 || i >= leaves.length) return;
+
+  busy = true;
+  var leaf = leaves[i];
+  leaf.style.zIndex = 900;
+  leaf.classList.toggle("flipped", dir > 0);
+  current += dir;
+  updateUI();
+
+  setTimeout(function () {
+    busy = false;
+    updateZ();
+    updateUI();
+  }, 840);
+}
+
+/* быстрый перебор листов к нужному развороту */
+function rifleTo(target) {
+  if (busy) return;
+
+  target = Math.max(0, Math.min(maxCurrent, target));
+  if (target === current) { flashTarget(current); return; }
+
+  var dir  = target > current ? 1 : -1;
+  var list = [];
+  var i;
+
+  if (dir > 0) { for (i = current; i < target; i++) list.push(i); }
+  else         { for (i = current - 1; i >= target; i--) list.push(i); }
+
+  var far     = list.length > 2;
+  var stagger = far ? 62 : 0;
+  var dur     = far ? 520 : 830;
+
+  busy = true;
+
+  list.forEach(function (idx, k) {
+    setTimeout(function () {
+      var leaf = leaves[idx];
+      if (!leaf) return;
+      leaf.style.zIndex = 900 + k;
+      if (far) leaf.classList.add("fast");
+      leaf.classList.toggle("flipped", dir > 0);
+    }, k * stagger);
+  });
+
+  current = target;
+  updateUI();
+
+  setTimeout(function () {
+    busy = false;
+    for (var n = 0; n < leaves.length; n++) leaves[n].classList.remove("fast");
+    updateZ();
+    updateUI();
+    flashTarget(target);
+  }, (list.length - 1) * stagger + dur + 20);
+}
+
+function flashTarget(k) {
+  var faces = [];
+  if (single) {
+    if (leaves[k]) faces.push(leaves[k].querySelector(".front"));
+  } else {
+    if (k - 1 >= 0 && leaves[k - 1]) faces.push(leaves[k - 1].querySelector(".back"));
+    if (leaves[k]) faces.push(leaves[k].querySelector(".front"));
+  }
+  faces.forEach(function (f) {
+    if (!f) return;
+    f.classList.remove("flash");
+    void f.offsetWidth;
+    f.classList.add("flash");
+    setTimeout(function () { f.classList.remove("flash"); }, 1150);
+  });
+}
+
+function goToRecipe(index) {
+  if (!recipes.length) return;
+  index = Math.max(0, Math.min(recipes.length - 1, index));
+  rifleTo(single ? pageOfRecipe(index) : spreadOfRecipe(index));
+}
+
+/* ============================================================
+   4. РАЗМЕРЫ И АВТОПОДГОНКА ТЕКСТА
+   ============================================================ */
+
+var RATIO = 1.35;
+
+function layout() {
+  var vw = document.documentElement.clientWidth || window.innerWidth;
+  var vh = window.innerHeight;
+  var wantSingle = vw < 860;
+
+  var pw, ph;
+  var stageEl = document.querySelector(".stage");
+  var stageH = stageEl ? stageEl.clientHeight : 0;
+  var maxH = (stageH > 140 ? stageH : vh - 150) - 10;
+
+  if (wantSingle) {
+    pw = Math.min(vw - 22, 520);
+    ph = pw * RATIO;
+    if (ph > maxH) { ph = maxH; pw = ph / RATIO; }
+  } else {
+    pw = Math.min((vw - 56) / 2, 645);
+    ph = pw * RATIO;
+    if (ph > maxH) { ph = maxH; pw = ph / RATIO; }
+  }
+
+  if (pw < 140) pw = 140;
+
+  var curPage = single ? current : current * 2;
+
+  document.documentElement.style.setProperty("--pw", pw + "px");
+  document.documentElement.style.setProperty("--ph", ph + "px");
+
+  if (wantSingle !== single) {
+    single = wantSingle;
+    current = single
+      ? Math.min(curPage, Math.max(0, recipes.length * 2))
+      : Math.min(Math.floor((curPage + 1) / 2), recipes.length + 1);
+    sizer.classList.toggle("single", single);
+    book.classList.toggle("single", single);
+    pages = buildPageList(single);
+    build();
+  }
+
+  var w = single ? pw : pw * 2;
+  book.style.width = w + "px";
+  book.style.height = ph + "px";
+  sizer.style.width = w + "px";
+  sizer.style.height = ph + "px";
+}
+
+function markScroll(el) {
+  var over = el.scrollHeight > el.clientHeight + 4;
+  var face = el.closest(".face");
+  if (!face) return;
+  face.classList.toggle("has-scroll", over && (el.scrollTop + el.clientHeight < el.scrollHeight - 6));
+
+  if (!el.dataset.hsBound) {
+    el.dataset.hsBound = "1";
+    el.addEventListener("scroll", function () {
+      var f = el.closest(".face");
+      if (!f) return;
+      var more = el.scrollHeight > el.clientHeight + 4 &&
+                 (el.scrollTop + el.clientHeight < el.scrollHeight - 6);
+      f.classList.toggle("has-scroll", more);
+    }, { passive: true });
+  }
+}
+
+function fitAll() {
+  var fits = book.querySelectorAll(".fit");
+  for (var i = 0; i < fits.length; i++) {
+    var el = fits[i];
+    el.style.fontSize = "";
+
+    /* телефонный рецепт: текст не мельчим — лучше прокрутка внутри страницы */
+    if (el.classList.contains("one")) { markScroll(el); continue; }
+
+    var base = parseFloat(window.getComputedStyle(el).fontSize);
+    if (!base || !el.clientHeight) continue;
+
+    var size = base;
+    var min = base * 0.52;
+    var stepDown = Math.max(0.2, base * 0.018);
+    var guard = 0;
+
+    while (el.scrollHeight > el.clientHeight + 1 && size > min && guard < 200) {
+      size -= stepDown;
+      el.style.fontSize = size + "px";
+      guard++;
+    }
+  }
+}
+
+function refresh() {
+  pages = buildPageList(single);
+  build();
+  requestAnimationFrame(fitAll);
+}
+
+var resizeTimer = null;
+function onResize() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function () {
+    layout();
+    fitAll();
+  }, 90);
+}
+
+/* ============================================================
+   5. РЕДАКТОР РЕЦЕПТА
+   ============================================================ */
+
+var modal      = document.getElementById("modal");
+var modalTitle = document.getElementById("modalTitle");
+var modalBody  = document.getElementById("modalBody");
+var fTitle     = document.getElementById("fTitle");
+var fCat       = document.getElementById("fCat");
+var fTime      = document.getElementById("fTime");
+var fTip       = document.getElementById("fTip");
+var fImgUrl    = document.getElementById("fImgUrl");
+var fileInput  = document.getElementById("fileInput");
+var imgPreview = document.getElementById("imgPreview");
+var ingList    = document.getElementById("ingList");
+var stepList   = document.getElementById("stepList");
+var deleteFromModal = document.getElementById("deleteFromModal");
+
+var editingIndex = -1;
+var draftImage = "";
+var timeChips  = document.getElementById("timeChips");
+var timeMinus  = document.getElementById("timeMinus");
+var timePlus   = document.getElementById("timePlus");
+
+function setTime(min) {
+  min = Math.max(0, Math.min(1440, Math.round(min) || 0));
+  fTime.value = min ? String(min) : "";
+  syncChips(min);
+}
+
+function syncChips(min) {
+  var btns = timeChips.getElementsByTagName("button");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle("on", parseInt(btns[i].getAttribute("data-min"), 10) === min);
+  }
+}
+
+fTime.addEventListener("input", function () { syncChips(parseTimeMin(fTime.value)); });
+fTime.addEventListener("blur",  function () { setTime(parseTimeMin(fTime.value)); });
+timeMinus.addEventListener("click", function () { setTime(Math.max(0, parseTimeMin(fTime.value) - 5)); });
+timePlus.addEventListener("click",  function () { setTime(Math.min(1440, parseTimeMin(fTime.value) + 5)); });
+fTime.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowUp")   { e.preventDefault(); setTime(parseTimeMin(fTime.value) + 5); }
+  if (e.key === "ArrowDown") { e.preventDefault(); setTime(Math.max(0, parseTimeMin(fTime.value) - 5)); }
+});
+timeChips.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("button[data-min]") : null;
+  if (!b) return;
+  setTime(parseInt(b.getAttribute("data-min"), 10));
+});
+
+function makeRow(placeholder, multiline) {
+  var row = document.createElement("div");
+  row.className = "row";
+
+  var input = multiline ? document.createElement("textarea") : document.createElement("input");
+  if (!multiline) input.type = "text";
+  input.placeholder = placeholder;
+
+  var del = document.createElement("button");
+  del.className = "del";
+  del.type = "button";
+  del.innerHTML = "✕";
+  del.setAttribute("aria-label", "Удалить строку");
+  del.addEventListener("click", function () {
+    row.parentNode.removeChild(row);
+    renumber();
+  });
+
+  row.appendChild(input);
+  row.appendChild(del);
+  return row;
+}
+
+function renumber() {
+  var rows = stepList.querySelectorAll(".row .idx");
+  for (var i = 0; i < rows.length; i++) rows[i].textContent = (i + 1) + ".";
+}
+
+function fillRows(container, values, placeholder, multiline, numbered) {
+  container.innerHTML = "";
+  values.forEach(function (v, i) {
+    var row = makeRow(placeholder, multiline);
+    if (numbered) {
+      var idx = document.createElement("span");
+      idx.className = "idx";
+      idx.textContent = (i + 1) + ".";
+      row.insertBefore(idx, row.firstChild);
+    }
+    row.querySelector("input, textarea").value = v || "";
+    container.appendChild(row);
+  });
+  if (numbered) renumber();
+}
+
+function addEmptyRow(container, placeholder, multiline, numbered) {
+  var row = makeRow(placeholder, multiline);
+  if (numbered) {
+    var idx = document.createElement("span");
+    idx.className = "idx";
+    idx.textContent = (container.querySelectorAll(".row").length + 1) + ".";
+    row.insertBefore(idx, row.firstChild);
+  }
+  container.appendChild(row);
+  if (numbered) renumber();
+  var field = row.querySelector("input, textarea");
+  field.focus();
+}
+
+function readRows(container) {
+  var out = [];
+  var fields = container.querySelectorAll("input, textarea");
+  for (var i = 0; i < fields.length; i++) {
+    var v = fields[i].value.trim();
+    if (v) out.push(v);
+  }
+  return out;
+}
+
+function updateImgPreview() {
+  if (draftImage) {
+    imgPreview.innerHTML = '<img src="' + esc(draftImage) + '" alt="превью">';
+    imgPreview.classList.add("filled");
+  } else {
+    imgPreview.innerHTML = "нет фото";
+    imgPreview.classList.remove("filled");
+  }
+}
+
+function openEditor(index) {
+  editingIndex = index;
+  var r = index >= 0 ? recipes[index] : null;
+
+  modalTitle.textContent = r ? "Редактировать рецепт" : "Новый рецепт";
+
+  fTitle.value  = r ? r.title : "";
+  fCat.value    = r ? r.category : "";
+  setTime(r ? parseTimeMin(r.time) : 30);
+  fTip.value    = r ? r.tip : "";
+  fImgUrl.value = (r && r.image && r.image.indexOf("data:") !== 0) ? r.image : "";
+  draftImage    = r ? r.image : "";
+
+  fTitle.classList.remove("invalid");
+  updateImgPreview();
+
+  fillRows(ingList,  (r && r.ing.length)   ? r.ing   : ["", ""], "Например: 500 г маскарпоне", false, false);
+  fillRows(stepList, (r && r.steps.length) ? r.steps : ["", "", ""], "Что делать на этом шаге", true, true);
+
+  deleteFromModal.style.display = r ? "" : "none";
+
+  modal.classList.add("open");
+  setTimeout(function () {
+    if (!r) fTitle.focus();
+    modalBody.scrollTop = 0;
+  }, 60);
+}
+
+function closeEditor() {
+  modal.classList.remove("open");
+  editingIndex = -1;
+  draftImage = "";
+}
+
+function collectForm() {
+  return normalizeRecipe({
+    id: editingIndex >= 0 ? recipes[editingIndex].id : uid(),
+    title: fTitle.value,
+    category: fCat.value,
+    time: fTime.value,
+    image: draftImage,
+    ing: readRows(ingList),
+    steps: readRows(stepList),
+    tip: fTip.value
+  });
+}
+
+function saveEditor() {
+  if (!fTitle.value.trim()) {
+    fTitle.classList.add("invalid");
+    fTitle.focus();
+    return;
+  }
+
+  var data = collectForm();
+  var wasNew = editingIndex < 0;
+
+  if (wasNew) recipes.push(data);
+  else recipes[editingIndex] = data;
+
+  var newIndex = wasNew ? recipes.length - 1 : editingIndex;
+
+  if (!saveRecipes()) return;
+
+  closeEditor();
+  refresh();
+
+  if (wasNew) setTimeout(function () { goToRecipe(newIndex); }, 60);
+  else setTimeout(function () { flashTarget(current); }, 140);
+}
+
+function deleteRecipe(index) {
+  if (index < 0 || index >= recipes.length) return;
+  var name = recipes[index].title || "без названия";
+  if (!confirm("Удалить рецепт «" + name + "»?\nЭто действие нельзя отменить.")) return;
+
+  recipes.splice(index, 1);
+  saveRecipes();
+
+  var prev = Math.max(0, index - 1);
+  current = recipes.length
+    ? (single ? pageOfRecipe(prev) : spreadOfRecipe(prev))
+    : 0;
+
+  closeEditor();
+  refresh();
+  setTimeout(function () { flashTarget(current); }, 140);
+}
+
+/* ============================================================
+   6. ФОТО
+   ============================================================ */
+
+function readImageFile(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { alert("Это не изображение."); return; }
+
+  var reader = new FileReader();
+  reader.onload = function (ev) {
+    var img = new Image();
+    img.onload = function () {
+      var MAX = 900;
+      var w = img.width, h = img.height;
+      var s = Math.min(1, MAX / Math.max(w, h));
+      w = Math.round(w * s);
+      h = Math.round(h * s);
+
+      var canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      var data;
+      try { data = canvas.toDataURL("image/jpeg", 0.78); }
+      catch (e) { data = ev.target.result; }
+
+      draftImage = data;
+      fImgUrl.value = "";
+      updateImgPreview();
+    };
+    img.onerror = function () { alert("Не удалось прочитать изображение."); };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ============================================================
+   7. ПОИСК
+   ============================================================ */
+
+var searchInput = document.getElementById("search");
+var suggestBox  = document.getElementById("suggest");
+var activeIdx   = -1;
+var results     = [];
+
+function fold(s) {
+  return String(s || "").toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ").trim();
+}
+
+function highlight(text, q) {
+  var f = fold(text);
+  var i = f.indexOf(q);
+  if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + "<b>" + esc(text.slice(i, i + q.length)) + "</b>" + esc(text.slice(i + q.length));
+}
+
+function runSearch(q) {
+  results = [];
+  if (!q) return results;
+
+  var scored = [];
+  recipes.forEach(function (r, i) {
+    var t = fold(r.title);
+    var c = fold(r.category);
+    var score = -1;
+    if (t === q) score = 0;
+    else if (t.indexOf(q) === 0) score = 1;
+    else if (t.indexOf(q) > -1) score = 2;
+    else if (c.indexOf(q) === 0) score = 3;
+    else if (c.indexOf(q) > -1) score = 4;
+    if (score >= 0) scored.push({ i: i, s: score });
+  });
+
+  scored.sort(function (a, b) { return a.s !== b.s ? a.s - b.s : a.i - b.i; });
+  results = scored.slice(0, 8).map(function (o) { return o.i; });
+  return results;
+}
+
+function closeSuggest() {
+  suggestBox.classList.remove("open");
+  suggestBox.innerHTML = "";
+  activeIdx = -1;
+}
+
+function renderSuggest(q) {
+  runSearch(q);
+  if (!q) { closeSuggest(); return; }
+
+  suggestBox.innerHTML = "";
+
+  if (!results.length) {
+    var none = document.createElement("li");
+    none.className = "none";
+    none.textContent = "Ничего не нашлось — попробуйте другое слово";
+    suggestBox.appendChild(none);
+    suggestBox.classList.add("open");
+    activeIdx = -1;
+    return;
+  }
+
+  results.forEach(function (ri, pos) {
+    var r = recipes[ri];
+    var li = document.createElement("li");
+    li.setAttribute("data-pos", pos);
+
+    var thumb = document.createElement("div");
+    thumb.className = "thumb";
+    if (r.image) thumb.style.backgroundImage = 'url("' + r.image.replace(/"/g, '\\"') + '")';
+
+    var meta = document.createElement("div");
+    meta.className = "meta";
+
+    var name = document.createElement("div");
+    name.className = "name";
+    name.innerHTML = highlight(r.title || "Без названия", q);
+
+    var sub = document.createElement("div");
+    sub.className = "sub";
+    var bits = [];
+    if (r.time && fmtTime(r.time)) bits.push(fmtTime(r.time));
+    if (r.category) bits.push(r.category);
+    bits.push((r.ing.length || 0) + " ингр. · " + (r.steps.length || 0) + " шаг.");
+    sub.textContent = bits.join(" · ");
+
+    meta.appendChild(name);
+    meta.appendChild(sub);
+    li.appendChild(thumb);
+    li.appendChild(meta);
+
+    li.addEventListener("mousedown", function (e) {
+      e.preventDefault();
+      pickResult(pos);
+    });
+
+    suggestBox.appendChild(li);
+  });
+
+  activeIdx = -1;
+  suggestBox.classList.add("open");
+}
+
+function setActive(pos) {
+  var items = suggestBox.querySelectorAll("li[data-pos]");
+  for (var i = 0; i < items.length; i++) items[i].classList.toggle("active", i === pos);
+  activeIdx = pos;
+  if (items[pos] && items[pos].scrollIntoView) items[pos].scrollIntoView({ block: "nearest" });
+}
+
+function pickResult(pos) {
+  if (pos < 0 || pos >= results.length) return;
+  var ri = results[pos];
+  var recipe = recipes[ri];
+
+  closeSuggest();
+  searchInput.value = recipe.title || "";
+  searchInput.blur();
+
+  goToRecipe(ri);
+}
+
+searchInput.addEventListener("input", function () { renderSuggest(fold(searchInput.value)); });
+searchInput.addEventListener("focus", function () {
+  if (searchInput.value.trim()) renderSuggest(fold(searchInput.value));
+});
+
+searchInput.addEventListener("keydown", function (e) {
+  var open = suggestBox.classList.contains("open");
+
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    if (!open) { renderSuggest(fold(searchInput.value)); return; }
+    if (!results.length) return;
+    setActive(Math.min(results.length - 1, activeIdx + 1));
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    if (!open || !results.length) return;
+    setActive(Math.max(0, activeIdx - 1));
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (open && results.length) pickResult(activeIdx >= 0 ? activeIdx : 0);
+  } else if (e.key === "Escape") {
+    closeSuggest();
+    searchInput.blur();
+  }
+});
+
+/* ============================================================
+   9. НАТИВНАЯ ОБОЛОЧКА (Android)
+   ============================================================ */
+
+if (!Element.prototype.closest) {
+  Element.prototype.closest = function (sel) {
+    var el = this;
+    var matches = el.matches || el.msMatchesSelector || el.webkitMatchesSelector;
+    while (el && el.nodeType === 1) {
+      if (matches.call(el, sel)) return el;
+      el = el.parentElement;
+    }
+    return null;
+  };
+}
+
+/* системная кнопка «назад»: редактор → подсказки → разворот назад */
+window.onAndroidBack = function () {
+  try {
+    if (modal && modal.classList.contains("open")) { closeEditor(); return true; }
+    if (suggestBox && suggestBox.classList.contains("open")) { closeSuggest(); return true; }
+    if (busy) return true;
+    if (current > 0) { go(-1); return true; }
+  } catch (e) { }
+  return false;
+};
+
+/* ============================================================
+   9. ОБНОВЛЕНИЕ СОДЕРЖИМОГО (только внутри Android-приложения)
+   ============================================================ */
+
+window.onSyncResult = function (msg) {
+  /* текст сообщения показывает само приложение через Toast */
+};
+
+(function () {
+  var btn = document.getElementById("syncBtn");
+  if (!btn || !window.Native) return;
+
+  btn.style.display = "";
+
+  btn.addEventListener("click", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    var cur = "";
+    try { cur = window.Native.getUrl() || ""; } catch (err) { }
+
+    var answer = window.prompt(
+      "Адрес файла обновления (ссылка на index.html).\n" +
+      "Пустое поле — вернуть встроенную версию.",
+      cur
+    );
+    if (answer === null) return;
+
+    answer = answer.trim();
+
+    if (answer === "") {
+      try { window.Native.setUrl(""); window.Native.reset(); } catch (err) { }
+      return;
+    }
+
+    try {
+      window.Native.setUrl(answer);
+      window.Native.sync();
+    } catch (err) { }
+  });
+})();
+
+/* долгое нажатие не должно открывать меню картинки и выделять текст */
+document.addEventListener("contextmenu", function (e) {
+  var t = e.target;
+  if (t && t.tagName === "INPUT") return;
+  e.preventDefault();
+});
+
+document.addEventListener("click", function (e) {
+  var t = e.target;
+  if (t && t.closest && t.closest(".searchwrap")) return;
+  closeSuggest();
+});
+
+/* ============================================================
+   8. СОБЫТИЯ
+   ============================================================ */
+
+book.addEventListener("click", function (e) {
+  if (busy) return;
+  if (Date.now() - swipedAt < 500) return;
+
+  var rect = book.getBoundingClientRect();
+  var x = (e.clientX - rect.left) / rect.width;
+
+  if (single) {
+    var fitEl = e.target.closest ? e.target.closest(".face") : null;
+    var fitIn = fitEl ? fitEl.querySelector(".fit.one") : null;
+    var scrollable = fitIn && fitIn.scrollHeight > fitIn.clientHeight + 4;
+
+    if (scrollable) {
+      if (x < 0.16) go(-1);
+      else if (x > 0.84) go(1);
+    } else {
+      if (x < 0.5) go(-1); else go(1);
+    }
+  } else {
+    if (x > 0.5) go(1); else go(-1);
+  }
+});
+
+book.addEventListener("touchstart", function (e) {
+  if (e.touches.length !== 1) return;
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+}, { passive: true });
+
+book.addEventListener("touchend", function (e) {
+  if (touchX === null) return;
+  var dx = e.changedTouches[0].clientX - touchX;
+  var dy = e.changedTouches[0].clientY - touchY;
+  touchX = touchY = null;
+  if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy)) return;
+  swipedAt = Date.now();
+  if (dx < 0) go(1); else go(-1);
+}, { passive: true });
+
+document.addEventListener("keydown", function (e) {
+  var tag = (e.target.tagName || "").toLowerCase();
+  var typing = tag === "input" || tag === "textarea" || e.target.isContentEditable;
+
+  if (e.key === "Escape" && modal.classList.contains("open")) { closeEditor(); return; }
+  if (typing) return;
+
+  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(1); }
+  if (e.key === "ArrowLeft"  || e.key === "PageUp")   { e.preventDefault(); go(-1); }
+  if (e.key === "Home") { e.preventDefault(); rifleTo(0); }
+  if (e.key === "End")  { e.preventDefault(); rifleTo(maxCurrent); }
+});
+
+document.getElementById("addBtn").addEventListener("click", function () { openEditor(-1); });
+document.getElementById("closeModal").addEventListener("click", closeEditor);
+document.getElementById("cancelBtn").addEventListener("click", closeEditor);
+document.getElementById("saveBtn").addEventListener("click", saveEditor);
+
+modal.addEventListener("mousedown", function (e) {
+  if (e.target === modal) closeEditor();
+});
+
+editBtn.addEventListener("click", function () {
+  var ri = currentRecipeIndex();
+  if (ri >= 0) openEditor(ri);
+});
+
+delBtn.addEventListener("click", function () {
+  var ri = currentRecipeIndex();
+  if (ri >= 0) deleteRecipe(ri);
+});
+
+deleteFromModal.addEventListener("click", function () {
+  if (editingIndex >= 0) deleteRecipe(editingIndex);
+});
+
+document.getElementById("addIng").addEventListener("click", function () {
+  addEmptyRow(ingList, "Например: 2 зубчика чеснока", false, false);
+});
+document.getElementById("addStep").addEventListener("click", function () {
+  addEmptyRow(stepList, "Что делать на этом шаге", true, true);
+});
+
+document.getElementById("pickImg").addEventListener("click", function () { fileInput.click(); });
+document.getElementById("clearImg").addEventListener("click", function () {
+  draftImage = "";
+  fImgUrl.value = "";
+  fileInput.value = "";
+  updateImgPreview();
+});
+
+fileInput.addEventListener("change", function () {
+  if (fileInput.files && fileInput.files[0]) readImageFile(fileInput.files[0]);
+});
+
+fImgUrl.addEventListener("input", function () {
+  var v = fImgUrl.value.trim();
+  if (!v) { draftImage = ""; updateImgPreview(); return; }
+  if (/^(https?:\/\/|data:image\/)/i.test(v)) {
+    draftImage = v;
+    updateImgPreview();
+  }
+});
+
+fTitle.addEventListener("input", function () { fTitle.classList.remove("invalid"); });
+
+window.addEventListener("resize", onResize);
+window.addEventListener("orientationchange", function () { setTimeout(onResize, 150); });
+
+/* ============================================================
+   9. СТАРТ
+   ============================================================ */
+
+recipes = loadRecipes();
+single = window.innerWidth < 860;
+sizer.classList.toggle("single", single);
+book.classList.toggle("single", single);
+
+layout();
+refresh();
+layout();
+setTimeout(fitAll, 60);
+setTimeout(fitAll, 400);
+</script>
+</body>
+</html>
