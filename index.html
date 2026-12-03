@@ -768,7 +768,6 @@ html,body{max-width:100%; overflow-x:hidden}
   <div class="ctrl-left"></div>
   <div class="ctrl-center"><span id="counter">1 / 1</span></div>
   <div class="ctrl-right">
-    <button class="ghost" id="syncBtn" style="display:none" title="Обновить содержимое" aria-label="Обновить содержимое">⟳</button>
     <button class="ghost" id="editBtn" disabled>Редактировать</button>
     <button class="ghost" id="delBtn" disabled>Удалить</button>
   </div>
@@ -1837,45 +1836,13 @@ window.onAndroidBack = function () {
 
 /* ============================================================
    9. ОБНОВЛЕНИЕ СОДЕРЖИМОГО (только внутри Android-приложения)
+   Проверка идёт автоматически при каждом открытии — кнопки в интерфейсе нет.
    ============================================================ */
 
 window.onSyncResult = function (msg) {
   /* текст сообщения показывает само приложение через Toast */
 };
 
-(function () {
-  var btn = document.getElementById("syncBtn");
-  if (!btn || !window.Native) return;
-
-  btn.style.display = "";
-
-  btn.addEventListener("click", function (e) {
-    e.preventDefault();
-    e.stopPropagation();
-
-    var cur = "";
-    try { cur = window.Native.getUrl() || ""; } catch (err) { }
-
-    var answer = window.prompt(
-      "Адрес файла обновления (ссылка на index.html).\n" +
-      "Пустое поле — вернуть встроенную версию.",
-      cur
-    );
-    if (answer === null) return;
-
-    answer = answer.trim();
-
-    if (answer === "") {
-      try { window.Native.setUrl(""); window.Native.reset(); } catch (err) { }
-      return;
-    }
-
-    try {
-      window.Native.setUrl(answer);
-      window.Native.sync();
-    } catch (err) { }
-  });
-})();
 
 /* долгое нажатие не должно открывать меню картинки и выделять текст */
 document.addEventListener("contextmenu", function (e) {
