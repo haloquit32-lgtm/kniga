@@ -280,6 +280,21 @@ h1.r-title{
   width:.3em; height:.3em; border-radius:50%; background:var(--ink); opacity:.55;
 }
 
+/* разделы ингредиентов (тесто, соус, начинка…) */
+.ing-group{margin:0 0 .55em}
+.ing-group:last-child{margin-bottom:0}
+.ing-group + .ing-group{margin-top:.15em}
+.ing-ghead{
+  font-family:ui-sans-serif,system-ui,sans-serif;
+  font-size:.66em; font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase;
+  color:rgba(15,15,15,.52);
+  margin:0 0 .42em; padding-bottom:.24em;
+  border-bottom:1px solid rgba(15,15,15,.2);
+}
+.ing-group .ing li:first-child{padding-top:.52em}
+.ing-group .ing li:last-child{border-bottom:none}
+
 .steps{list-style:none; counter-reset:s; margin:0; padding:0}
 .steps li{
   counter-increment:s;
@@ -520,6 +535,20 @@ h1.r-title{
 }
 .addrow:hover{color:#fff; border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.05)}
 
+/* поле «раздел» в строке ингредиента
+   (селектор длиннее, чем .field input[type="text"], иначе width:100% побеждает) */
+.field .row input.grp{
+  flex:none; width:6.3rem;
+  background:#141414; border:1px dashed rgba(255,255,255,.16);
+  border-radius:.5rem; color:#cfcfcf;
+  font-family:inherit; font-size:.73rem;
+  padding:.48rem .5rem; outline:none;
+  transition:border-color .16s, background .16s;
+}
+.field .row input.grp:focus{border-style:solid; border-color:rgba(255,255,255,.45); background:#1c1c1c}
+.field .row input.grp::placeholder{color:#585858}
+.field .row input.txt{width:auto; flex:1 1 0%; min-width:0}
+
 .modal-foot{
   flex:none;
   display:flex; align-items:center; gap:.6rem;
@@ -723,6 +752,9 @@ html,body{max-width:100%; overflow-x:hidden}
   .one .pnum{font-size:.55em; padding-top:.75em}
   .muted-note{font-size:.78em; color:var(--ink2); font-style:italic; margin:0}
 }
+@media (max-width:430px){
+  .field .row input.grp{width:4.6rem; font-size:.69rem; padding:.48rem .34rem}
+}
 @media (max-width:390px){
   .brand{letter-spacing:.09em; font-size:.56rem}
   #addBtn{padding:0 .8rem; font-size:.72rem}
@@ -829,8 +861,9 @@ html,body{max-width:100%; overflow-x:hidden}
       </div>
 
       <div class="field">
-        <label>Ингредиенты</label>
+        <label>Ингредиенты <span style="text-transform:none;letter-spacing:0;color:#5e5e5e">(раздел — необязательно)</span></label>
         <div class="rowlist" id="ingList"></div>
+        <datalist id="grpList"></datalist>
         <button class="addrow" id="addIng" type="button">+ ингредиент</button>
       </div>
 
@@ -878,6 +911,22 @@ function loadRecipes() {
   }
 }
 
+/**
+ * Ингредиент хранится как { t: "500 г муки", g: "тесто" }.
+ * Старые записи (просто строка) понимаются как ингредиент без раздела.
+ * Раздел необязателен: пустая строка = обычный плоский список.
+ */
+function normalizeIng(x) {
+  var t, g = "";
+  if (x && typeof x === "object") {
+    t = String(x.t == null ? "" : x.t).trim();
+    g = String(x.g == null ? "" : x.g).trim();
+  } else {
+    t = String(x == null ? "" : x).trim();
+  }
+  return t ? { t: t, g: g } : null;
+}
+
 function normalizeRecipe(r) {
   var ing = Array.isArray(r.ing) ? r.ing : [];
   var steps = Array.isArray(r.steps) ? r.steps : [];
@@ -887,7 +936,7 @@ function normalizeRecipe(r) {
     category: String(r.category || "").trim(),
     time: parseTimeMin(r.time),
     image: typeof r.image === "string" ? r.image : "",
-    ing: ing.map(function (x) { return String(x).trim(); }).filter(Boolean),
+    ing: ing.map(normalizeIng).filter(Boolean),
     steps: steps.map(function (x) { return String(x).trim(); }).filter(Boolean),
     tip: String(r.tip || "").trim()
   };
@@ -905,6 +954,44 @@ function saveRecipes() {
 
 function uid() {
   return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+/** Собирает ингредиенты в блоки по разделу, сохраняя порядок появления. */
+function ingGroups(list) {
+  var out = [], seen = {};
+  (list || []).forEach(function (item) {
+    var name = (item && item.g) ? item.g : "";
+    var key = name.toLowerCase();
+    if (!seen[key]) {
+      seen[key] = { name: name, items: [] };
+      out.push(seen[key]);
+    }
+    seen[key].items.push(item.t);
+  });
+  return out;
+}
+
+/**
+ * HTML списка ингредиентов. Если ни у одного нет раздела — обычный список,
+ * как в старых рецептах. Если разделы есть — блоки с заголовками.
+ */
+function ingHTML(r, extraCls) {
+  var list = (r && r.ing) ? r.ing : [];
+  if (!list.length) return "";
+  var cls = "ing" + (extraCls ? " " + extraCls : "");
+  var hasGroups = list.some(function (i) { return i && i.g; });
+
+  if (!hasGroups) {
+    return '<ul class="' + cls + '">' +
+      list.map(function (i) { return "<li>" + esc(i.t) + "</li>"; }).join("") + "</ul>";
+  }
+
+  return ingGroups(list).map(function (grp) {
+    var ul = '<ul class="' + cls + '">' +
+      grp.items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
+    if (!grp.name) return ul;
+    return '<div class="ing-group"><div class="ing-ghead">' + esc(grp.name) + '</div>' + ul + '</div>';
+  }).join("");
 }
 
 function esc(s) {
@@ -1017,7 +1104,7 @@ function photoHTML(r) {
 
 function introPage(r, pageNo) {
   var ing = (r.ing && r.ing.length)
-    ? '<ul class="ing">' + r.ing.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"
+    ? ingHTML(r)
     : '<p style="font-size:.8em;color:var(--ink2);font-style:italic;margin:0">Ингредиенты не указаны.</p>';
 
   return {
@@ -1063,7 +1150,7 @@ function stepsPage(r, pageNo) {
 
 function recipePageOne(r, pageNo) {
   var ing = (r.ing && r.ing.length)
-    ? '<ul class="ing two">' + r.ing.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"
+    ? ingHTML(r, "two")
     : '<p class="muted-note">Ингредиенты не указаны.</p>';
 
   var steps = (r.steps && r.steps.length)
@@ -1414,6 +1501,7 @@ var fImgUrl    = document.getElementById("fImgUrl");
 var fileInput  = document.getElementById("fileInput");
 var imgPreview = document.getElementById("imgPreview");
 var ingList    = document.getElementById("ingList");
+var grpList    = document.getElementById("grpList");
 var stepList   = document.getElementById("stepList");
 var deleteFromModal = document.getElementById("deleteFromModal");
 
@@ -1450,13 +1538,27 @@ timeChips.addEventListener("click", function (e) {
   setTime(parseInt(b.getAttribute("data-min"), 10));
 });
 
-function makeRow(placeholder, multiline) {
+function makeRow(placeholder, multiline, withGroup) {
   var row = document.createElement("div");
   row.className = "row";
 
+  var ginput = null;
+  if (withGroup) {
+    ginput = document.createElement("input");
+    ginput.type = "text";
+    ginput.className = "grp";
+    ginput.placeholder = "раздел";
+    ginput.setAttribute("list", "grpList");
+    ginput.setAttribute("autocomplete", "off");
+    ginput.setAttribute("spellcheck", "false");
+    row.appendChild(ginput);
+  }
+
   var input = multiline ? document.createElement("textarea") : document.createElement("input");
   if (!multiline) input.type = "text";
+  input.className = "txt";
   input.placeholder = placeholder;
+  if (withGroup) row.appendChild(input);
 
   var del = document.createElement("button");
   del.className = "del";
@@ -1468,7 +1570,7 @@ function makeRow(placeholder, multiline) {
     renumber();
   });
 
-  row.appendChild(input);
+  if (!withGroup) row.appendChild(input);
   row.appendChild(del);
   return row;
 }
@@ -1518,6 +1620,88 @@ function readRows(container) {
   return out;
 }
 
+/* ---------- ингредиенты с разделами ---------- */
+
+var ING_PH = "Например: 500 г маскарпоне";
+
+function readIngRows(container) {
+  var out = [];
+  var rows = container.querySelectorAll(".row");
+  for (var i = 0; i < rows.length; i++) {
+    var g = rows[i].querySelector(".grp");
+    var f = rows[i].querySelector(".txt");
+    var v = f ? String(f.value).trim() : "";
+    if (!v) continue;
+    out.push({ t: v, g: g ? String(g.value).trim() : "" });
+  }
+  return out;
+}
+
+function fillIngRows(container, values) {
+  container.innerHTML = "";
+  var list = (values && values.length) ? values : [{ t: "", g: "" }, { t: "", g: "" }];
+  list.forEach(function (v) {
+    var row = makeRow(ING_PH, false, true);
+    row.querySelector(".grp").value = (v && v.g) ? v.g : "";
+    row.querySelector(".txt").value = (v && v.t) ? v.t : "";
+    container.appendChild(row);
+  });
+  refreshGrpList();
+}
+
+/** Подсказки разделов: уже введённые в этом рецепте + из других рецептов. */
+function refreshGrpList() {
+  var seen = {}, names = [];
+  function addName(v) {
+    var t = String(v || "").trim();
+    var k = t.toLowerCase();
+    if (!t || seen[k]) return;
+    seen[k] = 1;
+    names.push(t);
+  }
+  var here = ingList.querySelectorAll(".grp");
+  for (var i = 0; i < here.length; i++) addName(here[i].value);
+  for (var j = 0; j < recipes.length; j++) {
+    var list = recipes[j].ing || [];
+    for (var k = 0; k < list.length; k++) addName(list[k].g);
+  }
+  grpList.innerHTML = names.map(function (n) {
+    return '<option value="' + esc(n) + '"></option>';
+  }).join("");
+}
+
+/** Новая строка наследует раздел — не надо печатать заново. */
+function addIngRow() {
+  var row = makeRow(ING_PH, false, true);
+  var last = ingList.querySelector(".row:last-child .grp");
+  row.querySelector(".grp").value = last ? String(last.value).trim() : "";
+  ingList.appendChild(row);
+  refreshGrpList();
+  row.querySelector(".txt").focus();
+}
+
+/**
+ * Раздел, введённый в строке, распространяется на пустые строки ниже —
+ * пока не начнётся следующий раздел. Так «Тесто» пишется один раз.
+ */
+function spreadGroup(row) {
+  var g = row.querySelector(".grp");
+  if (!g) return;
+  var v = String(g.value).trim();
+  if (!v) return;
+  var rows = ingList.querySelectorAll(".row");
+  var started = false;
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i] === row) { started = true; continue; }
+    if (!started) continue;
+    var cur = rows[i].querySelector(".grp");
+    if (!cur) continue;
+    if (String(cur.value).trim()) break;
+    cur.value = v;
+  }
+  refreshGrpList();
+}
+
 function updateImgPreview() {
   if (draftImage) {
     imgPreview.innerHTML = '<img src="' + esc(draftImage) + '" alt="превью">';
@@ -1544,7 +1728,7 @@ function openEditor(index) {
   fTitle.classList.remove("invalid");
   updateImgPreview();
 
-  fillRows(ingList,  (r && r.ing.length)   ? r.ing   : ["", ""], "Например: 500 г маскарпоне", false, false);
+  fillIngRows(ingList, r ? r.ing : []);
   fillRows(stepList, (r && r.steps.length) ? r.steps : ["", "", ""], "Что делать на этом шаге", true, true);
 
   deleteFromModal.style.display = r ? "" : "none";
@@ -1569,7 +1753,7 @@ function collectForm() {
     category: fCat.value,
     time: fTime.value,
     image: draftImage,
-    ing: readRows(ingList),
+    ing: readIngRows(ingList),
     steps: readRows(stepList),
     tip: fTip.value
   });
@@ -1937,7 +2121,15 @@ deleteFromModal.addEventListener("click", function () {
 });
 
 document.getElementById("addIng").addEventListener("click", function () {
-  addEmptyRow(ingList, "Например: 2 зубчика чеснока", false, false);
+  addIngRow();
+});
+
+ingList.addEventListener("input", function (e) {
+  if (e.target && e.target.className === "grp") refreshGrpList();
+});
+
+ingList.addEventListener("change", function (e) {
+  if (e.target && e.target.className === "grp") spreadGroup(e.target.closest(".row"));
 });
 document.getElementById("addStep").addEventListener("click", function () {
   addEmptyRow(stepList, "Что делать на этом шаге", true, true);
