@@ -585,6 +585,10 @@ h1.r-title{
   .ingBlock .ghead .del{width:2.4rem; height:2.4rem; font-size:.86rem}
   .ingBlock .addrow{font-size:.73rem; padding:.4rem .7rem}
 }
+@media (max-width:420px){
+  .ctrl-right{gap:.32rem}
+  .ctrl-right .ghost{padding:0 .55rem; font-size:.72rem}
+}
 @media (max-width:380px){
   .field .ingBlock .ghead input{font-size:.92rem; height:2.3rem; padding:0 .5rem}
   .ingBlock .ghead .del{width:2.2rem; height:2.2rem}
@@ -621,6 +625,52 @@ h1.r-title{
 .modal.confirm .modal-foot{background:transparent; padding:.8rem 1.15rem .95rem}
 .primary.danger{background:#c23b2b; border-color:#c23b2b; color:#fff}
 .primary.danger:hover{background:#d34634; border-color:#d34634}
+
+/* ============ ПОДЕЛИТЬСЯ / ЗАГРУЗИТЬ ============ */
+
+.modal.sheet{width:min(25rem,100%)}
+.modal.sheet .modal-body{gap:.55rem; padding:1rem 1.1rem 1.15rem}
+
+.share-list{display:flex; flex-direction:column; gap:.4rem}
+.share-sep{height:1px; background:rgba(255,255,255,.09); margin:.35rem 0 .15rem}
+
+.srow{
+  appearance:none; width:100%; text-align:left;
+  display:flex; align-items:flex-start; gap:.7rem;
+  background:rgba(255,255,255,.022);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:.6rem; padding:.62rem .7rem;
+  color:#eee; font-family:inherit;
+  transition:background .15s, border-color .15s;
+}
+.srow:hover{background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.22)}
+.srow:active{background:rgba(255,255,255,.1)}
+.srow .ic{
+  flex:none; width:1.35rem; text-align:center;
+  font-size:.92rem; line-height:1.4; color:#9a9a9a;
+}
+.srow .tx{display:flex; flex-direction:column; gap:.12rem; min-width:0; flex:1}
+.srow .tx b{
+  font-size:.84rem; font-weight:600; color:#f2f2f2; line-height:1.35;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.srow .tx i{
+  font-style:normal; font-size:.72rem; color:#848484; line-height:1.35;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+
+.share-hint{margin:0 0 .1rem; font-size:.75rem; line-height:1.5; color:#848484}
+.linkbox{
+  width:100%; min-height:6.5rem; max-height:11rem;
+  background:#1b1b1b; border:1px solid rgba(255,255,255,.14);
+  border-radius:.55rem; color:#d8d8d8;
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size:.7rem; line-height:1.45; padding:.55rem .6rem;
+  outline:none; resize:vertical; word-break:break-all;
+}
+.linkbox:focus{border-color:rgba(255,255,255,.34)}
+.share-btns{display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.2rem}
+.share-btns .primary,.share-btns .ghost{height:2.2rem}
 
 /* ============ ТОСТ ============ */
 
@@ -875,6 +925,7 @@ html,body{max-width:100%; overflow-x:hidden}
   <div class="ctrl-left"></div>
   <div class="ctrl-center"><span id="counter">1 / 1</span></div>
   <div class="ctrl-right">
+    <button class="ghost" id="shareBtn" disabled>Поделиться</button>
     <button class="ghost" id="editBtn" disabled>Редактировать</button>
     <button class="ghost" id="delBtn" disabled>Удалить</button>
   </div>
@@ -974,6 +1025,45 @@ html,body{max-width:100%; overflow-x:hidden}
       <div class="spacer"></div>
       <button class="ghost" id="confirmNo" type="button">Отмена</button>
       <button class="primary danger" id="confirmYes" type="button">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ПОДЕЛИТЬСЯ ============ -->
+
+<div class="modal-backdrop" id="shareDlg">
+  <div class="modal sheet" role="dialog" aria-modal="true" aria-labelledby="shareHead">
+    <div class="modal-head">
+      <h2 id="shareHead">Поделиться</h2>
+      <button class="icon-x" id="shareClose" type="button" aria-label="Закрыть">&#10005;</button>
+    </div>
+    <div class="modal-body" id="shareBody"></div>
+  </div>
+</div>
+
+<!-- ============ ЗАГРУЗИТЬ ============ -->
+
+<div class="modal-backdrop" id="impDlg">
+  <div class="modal sheet" role="dialog" aria-modal="true" aria-labelledby="impHead">
+    <div class="modal-head">
+      <h2 id="impHead">Загрузить</h2>
+      <button class="icon-x" id="impClose" type="button" aria-label="Закрыть">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="impText">Ссылка от друга</label>
+        <textarea id="impText" rows="3" placeholder="Вставьте ссылку сюда&#8230;" spellcheck="false"></textarea>
+        <p class="share-hint" id="impHint">Вставьте ссылку, которую вам прислали.</p>
+      </div>
+      <div class="share-btns">
+        <button class="ghost" id="impPick" type="button">Выбрать файл</button>
+        <input id="impFile" type="file" accept=".krec,.kniga,.json,application/json,text/plain" hidden>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div class="spacer"></div>
+      <button class="ghost" id="impCancel" type="button">Отмена</button>
+      <button class="primary" id="impOk" type="button">Добавить</button>
     </div>
   </div>
 </div>
@@ -1431,8 +1521,9 @@ function updateUI() {
 
   var ri = currentRecipeIndex();
   var has = ri >= 0 && ri < recipes.length;
-  editBtn.disabled = busy || !has;
-  delBtn.disabled  = busy || !has;
+  editBtn.disabled  = busy || !has;
+  delBtn.disabled   = busy || !has;
+  shareBtn.disabled = !recipes.length;
 }
 
 function go(dir) {
@@ -2179,6 +2270,666 @@ searchInput.addEventListener("keydown", function (e) {
 });
 
 /* ============================================================
+   10. ПОДЕЛИТЬСЯ И ЗАГРУЗИТЬ
+   Один рецепт или вся книга: ссылка (в ней упакованы сами данные,
+   ничего никуда не выгружается), файл .krec / .kniga, или просто текст.
+   ============================================================ */
+
+/* Адрес веб-версии: ссылка ведёт сюда, даже если приложение
+   сейчас открыто из APK (file://). */
+var APP_URL = "https://haloquit32-lgtm.github.io/kniga/index.html";
+var MAX_PAYLOAD = 24000; /* байт на ссылку; больше — только файлом */
+
+/* ---------- байты ⇄ строка ---------- */
+
+function utf8Bytes(str) {
+  var out = [], i, c, d;
+  str = String(str);
+  for (i = 0; i < str.length; i++) {
+    c = str.charCodeAt(i);
+    if (c >= 0xD800 && c <= 0xDBFF && i + 1 < str.length) {
+      d = str.charCodeAt(i + 1);
+      if (d >= 0xDC00 && d <= 0xDFFF) { c = 0x10000 + ((c - 0xD800) << 10) + (d - 0xDC00); i++; }
+    }
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    else if (c < 0x10000) out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else out.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return out;
+}
+
+function bytesUtf8(b) {
+  var parts = [], buf = [], i = 0, c, k;
+  function at(n) { return n < b.length ? b[n] : 0; }
+  function flush() { if (buf.length) { parts.push(String.fromCharCode.apply(null, buf)); buf = []; } }
+  while (i < b.length) {
+    c = b[i++];
+    if (c < 0x80) buf.push(c);
+    else if (c < 0xE0) buf.push(((c & 31) << 6) | (at(i++) & 63));
+    else if (c < 0xF0) buf.push(((c & 15) << 12) | ((at(i++) & 63) << 6) | (at(i++) & 63));
+    else {
+      k = (((c & 7) << 18) | ((at(i++) & 63) << 12) | ((at(i++) & 63) << 6) | (at(i++) & 63)) - 0x10000;
+      buf.push(0xD800 + (k >> 10), 0xDC00 + (k & 1023));
+    }
+    if (buf.length > 3000) flush();
+  }
+  flush();
+  return parts.join("");
+}
+
+/* ---------- base64url ---------- */
+
+var B64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+var B64STD = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+function b64Encode(bytes, alphabet) {
+  var out = "", i, n;
+  for (i = 0; i < bytes.length; i += 3) {
+    n = (bytes[i] << 16) |
+        ((i + 1 < bytes.length ? bytes[i + 1] : 0) << 8) |
+        (i + 2 < bytes.length ? bytes[i + 2] : 0);
+    out += alphabet.charAt((n >> 18) & 63) + alphabet.charAt((n >> 12) & 63);
+    if (i + 1 < bytes.length) out += alphabet.charAt((n >> 6) & 63);
+    if (i + 2 < bytes.length) out += alphabet.charAt(n & 63);
+  }
+  return out;
+}
+
+function b64uDecode(str) {
+  var s = String(str).replace(/[^A-Za-z0-9\-_]/g, ""), out = [], i, a, b, c, d, n, map = {};
+  for (i = 0; i < 64; i++) map[B64URL.charAt(i)] = i;
+  for (i = 0; i < s.length; i += 4) {
+    a = map[s.charAt(i)]; b = map[s.charAt(i + 1)];
+    if (a === undefined || b === undefined) break;
+    n = (a << 18) | (b << 12);
+    out.push((n >> 16) & 255);
+    c = map[s.charAt(i + 2)];
+    if (c !== undefined) { n |= c << 6; out.push((n >> 8) & 255); }
+    d = map[s.charAt(i + 3)];
+    if (d !== undefined) { n |= d; out.push(n & 255); }
+  }
+  return out;
+}
+
+/* ---------- LZW ---------- */
+
+function lzwCompress(bytes) {
+  var out = [], i, dict, dictSize, bits, prefix, key, buf = 0, blen = 0;
+  if (!bytes.length) return out;
+
+  function put(code) {
+    buf = (buf << bits) | code;
+    blen += bits;
+    while (blen >= 8) { blen -= 8; out.push((buf >> blen) & 255); }
+    buf &= (1 << blen) - 1;
+  }
+
+  dict = {}; dictSize = 256; bits = 9;
+  prefix = bytes[0];
+
+  for (i = 1; i < bytes.length; i++) {
+    key = prefix * 256 + bytes[i];
+    if (dict[key] !== undefined) { prefix = dict[key]; continue; }
+    put(prefix);
+    if (dictSize < 65536) {
+      dict[key] = dictSize++;
+      if (dictSize === (1 << bits) && bits < 16) bits++;
+    }
+    prefix = bytes[i];
+  }
+
+  put(prefix);
+  if (blen > 0) out.push((buf << (8 - blen)) & 255);
+  return out;
+}
+
+function lzwDecompress(bytes) {
+  var out = [], i, cur, dict = {}, dictSize = 256, bits = 9, buf = 0, blen = 0, pos = 0, prev, code, guard;
+  if (!bytes.length) return out;
+
+  function get() {
+    while (blen < bits) {
+      buf = (buf << 8) | (pos < bytes.length ? bytes[pos++] : 0);
+      blen += 8;
+    }
+    blen -= bits;
+    var v = (buf >> blen) & ((1 << bits) - 1);
+    buf &= (1 << blen) - 1;
+    return v;
+  }
+
+  code = get();
+  if (code > 255) return out;
+  out.push(code);
+  prev = [code];
+  guard = bytes.length * 8 + 32;
+
+  while (guard-- > 0) {
+    if (pos >= bytes.length && blen < bits) break;
+    code = get();
+    if (code < 256) cur = [code];
+    else if (dict[code] !== undefined) cur = dict[code];
+    else cur = prev.concat([prev[0]]);
+    for (i = 0; i < cur.length; i++) out.push(cur[i]);
+    if (dictSize < 65536) {
+      dict[dictSize++] = prev.concat([cur[0]]);
+      if (dictSize === (1 << bits) - 1 && bits < 16) bits++;
+    }
+    prev = cur;
+  }
+  return out;
+}
+
+/* ---------- рецепт ⇄ компактный вид ---------- */
+
+function packRecipeData(r) {
+  var ing = (r.ing || []).map(function (x) { return x.g ? [x.t, x.g] : x.t; });
+  var arr = [r.title || "", r.category || "", r.time || 0, ing, r.steps || [], r.tip || ""];
+  if (r.image && r.image.length <= 1200) arr.push(r.image); /* фото в ссылку не тянем — только крошечные/по url */
+  return arr;
+}
+
+function unpackRecipeData(a) {
+  if (!Array.isArray(a)) return null;
+  return normalizeRecipe({
+    title: a[0],
+    category: a[1],
+    time: a[2],
+    ing: (a[3] || []).map(function (x) {
+      return Array.isArray(x) ? { t: x[0], g: x[1] || "" } : x;
+    }),
+    steps: a[4],
+    tip: a[5],
+    image: typeof a[6] === "string" ? a[6] : ""
+  });
+}
+
+function shareBase() {
+  var href = String(location.href || "");
+  if (/^https?:/i.test(href)) return href.split("#")[0].split("?")[0];
+  return APP_URL;
+}
+
+/* kind: "r" — один рецепт, "b" — вся книга */
+function makeShareLink(kind, list) {
+  var raw = JSON.stringify({ v: 1, k: kind, r: list.map(packRecipeData) });
+  var bytes = utf8Bytes(raw);
+  if (bytes.length > MAX_PAYLOAD) return "";
+  var code = b64Encode(lzwCompress(bytes), B64URL);
+  var link = shareBase() + "#" + (kind === "b" ? "k" : "r") + "=" + code;
+  return link.length > 7000 ? "" : link;
+}
+
+function unpackIncoming(code) {
+  var obj = JSON.parse(bytesUtf8(lzwDecompress(b64uDecode(code))));
+  if (!obj || obj.v !== 1 || !Array.isArray(obj.r)) throw new Error("format");
+  return obj.r.map(unpackRecipeData).filter(function (r) {
+    return r && (r.title || r.ing.length || r.steps.length);
+  });
+}
+
+/* ---------- текст ---------- */
+
+function plural(n, one, few, many) {
+  var m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+
+function recipeToText(r) {
+  var out = ["«" + (r.title || "Рецепт") + "»"];
+  var meta = [];
+  if (r.category) meta.push(r.category);
+  var t = fmtTime(r.time);
+  if (t) meta.push(t);
+  if (meta.length) out.push(meta.join(" · "));
+
+  if (r.ing.length) {
+    out.push("");
+    out.push("Ингредиенты");
+    ingGroups(r.ing).forEach(function (grp) {
+      if (grp.name) out.push(grp.name);
+      grp.items.forEach(function (x) { out.push("— " + x); });
+    });
+  }
+
+  if (r.steps.length) {
+    out.push("");
+    out.push("Приготовление");
+    r.steps.forEach(function (s, i) { out.push((i + 1) + ") " + s); });
+  }
+
+  if (r.tip) { out.push(""); out.push("Совет: " + r.tip); }
+  return out.join("\n");
+}
+
+/* ---------- буфер обмена ---------- */
+
+function copyText(text, okMsg) {
+  function fallback() {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) toast(okMsg || "Скопировано");
+      else toast("Не удалось скопировать — выделите текст вручную", 3600);
+    } catch (e) {
+      toast("Не удалось скопировать", 3000);
+    }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast(okMsg || "Скопировано"); }, fallback);
+  } else {
+    fallback();
+  }
+}
+
+/* ---------- окно «Поделиться» ---------- */
+
+var shareDlg   = document.getElementById("shareDlg");
+var shareBody  = document.getElementById("shareBody");
+var shareHead  = document.getElementById("shareHead");
+var shareBtn   = document.getElementById("shareBtn");
+
+function closeShare() { shareDlg.classList.remove("open"); }
+
+function shareRow(icon, title, sub, fn) {
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "srow";
+  var ic = document.createElement("span");
+  ic.className = "ic";
+  ic.textContent = icon;
+  var tx = document.createElement("span");
+  tx.className = "tx";
+  var t = document.createElement("b");
+  t.textContent = title;
+  var s = document.createElement("i");
+  s.textContent = sub || "";
+  tx.appendChild(t);
+  tx.appendChild(s);
+  b.appendChild(ic);
+  b.appendChild(tx);
+  b.addEventListener("click", fn);
+  return b;
+}
+
+function renderShareMenu() {
+  shareHead.textContent = "Поделиться";
+  shareBody.innerHTML = "";
+
+  var ri = currentRecipeIndex();
+  var cur = (ri >= 0 && ri < recipes.length) ? recipes[ri] : null;
+  var wrap = document.createElement("div");
+  wrap.className = "share-list";
+
+  if (cur) {
+    wrap.appendChild(shareRow("▤", "Рецепт «" + (cur.title || "без названия") + "»",
+      "отправить ссылку в мессенджер", function () { shareRecipeLink(cur); }));
+  }
+
+  if (recipes.length) {
+    wrap.appendChild(shareRow("❐", "Вся книга",
+      recipes.length + " " + plural(recipes.length, "рецепт", "рецепта", "рецептов") + " одной ссылкой",
+      function () { shareBookLink(); }));
+  }
+
+  if (cur) {
+    wrap.appendChild(shareRow("¶", "Скопировать рецепт текстом",
+      "без ссылки — просто читаемый текст", function () {
+        copyText(recipeToText(cur), "Текст рецепта скопирован");
+        closeShare();
+      }));
+  }
+
+  var sep = document.createElement("div");
+  sep.className = "share-sep";
+  wrap.appendChild(sep);
+
+  wrap.appendChild(shareRow("↓", "Сохранить в файл",
+    cur ? "этот рецепт — .krec" : "вся книга — .kniga",
+    function () { saveToFile(cur ? "r" : "b", cur); }));
+
+  if (cur && recipes.length > 1) {
+    wrap.appendChild(shareRow("⬇", "Сохранить всю книгу в файл",
+      ".kniga — все " + recipes.length + " " + plural(recipes.length, "рецепт", "рецепта", "рецептов"),
+      function () { saveToFile("b", null); }));
+  }
+
+  wrap.appendChild(shareRow("↑", "Загрузить",
+    "файл или ссылка от друга", openImport));
+
+  shareBody.appendChild(wrap);
+}
+
+function openShare() {
+  if (!recipes.length) {
+    toast("Книга пока пуста — поделиться нечем", 3000);
+    return;
+  }
+  renderShareMenu();
+  shareDlg.classList.add("open");
+}
+
+function showShareLink(link, full) {
+  shareHead.textContent = "Ссылка готова";
+  shareBody.innerHTML = "";
+
+  var wrap = document.createElement("div");
+  wrap.className = "share-list";
+
+  var hint = document.createElement("p");
+  hint.className = "share-hint";
+  hint.textContent = "Скопируйте и отправьте в мессенджере. Открыв ссылку, человек увидит рецепт и сможет добавить его к себе.";
+  wrap.appendChild(hint);
+
+  var ta = document.createElement("textarea");
+  ta.className = "linkbox";
+  ta.readOnly = true;
+  ta.spellcheck = false;
+  ta.value = full;
+  wrap.appendChild(ta);
+
+  var btns = document.createElement("div");
+  btns.className = "share-btns";
+
+  var copy = document.createElement("button");
+  copy.type = "button";
+  copy.className = "primary";
+  copy.textContent = "Скопировать";
+  copy.addEventListener("click", function () {
+    ta.focus();
+    ta.select();
+    copyText(full, "Ссылка скопирована");
+  });
+
+  var back = document.createElement("button");
+  back.type = "button";
+  back.className = "ghost";
+  back.textContent = "Назад";
+  back.addEventListener("click", renderShareMenu);
+
+  btns.appendChild(copy);
+  btns.appendChild(back);
+  wrap.appendChild(btns);
+  shareBody.appendChild(wrap);
+}
+
+/* ---------- отправка ---------- */
+
+function doShare(title, text, link) {
+  var full = text + "\n\n" + link;
+  closeShare();
+
+  if (window.Native && window.Native.shareText) {
+    try { window.Native.shareText(title, full); return; } catch (e) { }
+  }
+
+  if (navigator.share) {
+    try {
+      var p = navigator.share({ title: title, text: text, url: link });
+      if (p && p.catch) {
+        p.catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          showShareLink(link, full);
+        });
+      }
+      return;
+    } catch (e) { }
+  }
+
+  showShareLink(link, full);
+}
+
+function shareRecipeLink(r) {
+  var link = makeShareLink("r", [r]);
+  if (!link) {
+    closeShare();
+    toast("Рецепт слишком большой для ссылки — сохраните его файлом", 3800);
+    return;
+  }
+  doShare(r.title || "Рецепт", recipeToText(r), link);
+}
+
+function shareBookLink() {
+  var link = makeShareLink("b", recipes);
+  if (!link) {
+    closeShare();
+    toast("Книга слишком большая для ссылки — сохраните её файлом", 3800);
+    return;
+  }
+  var text = "Книга рецептов — " + recipes.length + " " +
+    plural(recipes.length, "рецепт", "рецепта", "рецептов");
+  var list = recipes.slice(0, 40).map(function (r, i) {
+    return (i + 1) + ". " + (r.title || "без названия");
+  });
+  if (recipes.length > 40) list.push("…");
+  doShare("Книга рецептов", text + "\n\n" + list.join("\n"), link);
+}
+
+/* ---------- файлы ---------- */
+
+function slugName(s) {
+  var t = String(s || "recept").toLowerCase()
+    .replace(/[^a-zа-яё0-9]+/gi, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  return t || "recept";
+}
+
+function saveToFile(kind, r) {
+  var data, name;
+  if (kind === "r" && r) {
+    data = { app: "kniga-receptov", version: 1, kind: "recipe", recipes: [normalizeRecipe(r)] };
+    name = slugName(r.title) + ".krec";
+  } else {
+    data = { app: "kniga-receptov", version: 1, kind: "book", recipes: recipes };
+    name = "kniga-receptov.kniga";
+  }
+
+  var json = JSON.stringify(data, null, 1);
+  closeShare();
+
+  if (window.Native && window.Native.saveFile) {
+    try {
+      window.Native.saveFile(name, b64Encode(utf8Bytes(json), B64STD));
+      toast("Выберите, куда сохранить файл");
+      return;
+    } catch (e) { }
+  }
+
+  try {
+    var blob = new Blob([json], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      if (a.parentNode) a.parentNode.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1500);
+    toast("Файл " + name + " сохранён");
+  } catch (e) {
+    toast("Не удалось сохранить файл", 3000);
+  }
+}
+
+/* ---------- приём ---------- */
+
+var impDlg  = document.getElementById("impDlg");
+var impText = document.getElementById("impText");
+var impFile = document.getElementById("impFile");
+var impHint = document.getElementById("impHint");
+
+function openImport() {
+  closeShare();
+  impText.value = "";
+  impHint.textContent = "Вставьте ссылку, которую вам прислали.";
+  impDlg.classList.add("open");
+  setTimeout(function () { try { impText.focus(); } catch (e) { } }, 60);
+}
+
+function closeImport() { impDlg.classList.remove("open"); }
+
+function parseIncoming(str) {
+  var s = String(str || "").trim();
+  if (!s) return null;
+
+  var m = /(?:^|[#?&])(r|k)=([A-Za-z0-9\-_]+)/.exec(s);
+  if (m) return unpackIncoming(m[2]);
+
+  if (s.charAt(0) === "{" || s.charAt(0) === "[") {
+    var data = JSON.parse(s);
+    var list = data && Array.isArray(data.recipes) ? data.recipes
+             : (Array.isArray(data) ? data : [data]);
+    return list.map(normalizeRecipe).filter(function (r) {
+      return r && (r.title || r.ing.length || r.steps.length);
+    });
+  }
+
+  if (/^[A-Za-z0-9\-_]{24,}$/.test(s)) return unpackIncoming(s);
+  return null;
+}
+
+function sameRecipe(a, b) {
+  var key = function (r) {
+    return fold(r.title) + "|" + (r.ing || []).map(function (i) { return fold(i.t); }).join(",") +
+           "|" + (r.steps || []).map(fold).join(",");
+  };
+  return key(a) === key(b);
+}
+
+function applyImport(list, note) {
+  var fresh = [], skipped = 0;
+  list.forEach(function (r) {
+    if (!r || (!r.title && !r.ing.length && !r.steps.length)) return;
+    if (recipes.some(function (x) { return sameRecipe(x, r); })) { skipped++; return; }
+    fresh.push(r);
+  });
+
+  if (!fresh.length) {
+    toast(skipped ? "Такие рецепты уже есть в книге" : "В этих данных нет рецептов", 3400);
+    return;
+  }
+
+  var one = fresh.length === 1;
+  var title = one
+    ? "Добавить рецепт «" + (fresh[0].title || "без названия") + "»?"
+    : "Добавить " + fresh.length + " " + plural(fresh.length, "рецепт", "рецепта", "рецептов") + "?";
+
+  var sub = [];
+  if (one && fresh[0].category) sub.push(fresh[0].category);
+  if (one && fresh[0].time) sub.push(fmtTime(fresh[0].time));
+  var tail = note || "";
+  if (skipped) tail += (tail ? " " : "") + "Похожие уже есть — пропустим " + skipped + ".";
+  if (tail) sub.push(tail);
+
+  askConfirm({
+    title: title,
+    text: sub.join(" · "),
+    ok: "Добавить",
+    danger: false,
+    onOk: function () {
+      fresh.forEach(function (r) {
+        r.id = uid();
+        recipes.push(r);
+      });
+      if (!saveRecipes()) {
+        recipes.splice(recipes.length - fresh.length, fresh.length);
+        return;
+      }
+      refresh();
+      toast("Добавлено: " + fresh.length + " " +
+        plural(fresh.length, "рецепт", "рецепта", "рецептов"), 3200);
+      if (one) setTimeout(function () { goToRecipe(recipes.length - 1); }, 80);
+    }
+  });
+}
+
+function importFromText(str, note) {
+  var list;
+  try {
+    list = parseIncoming(str);
+  } catch (e) {
+    list = null;
+  }
+  if (!list || !list.length) {
+    toast("Не получилось разобрать ссылку или файл", 3400);
+    return false;
+  }
+  closeImport();
+  applyImport(list, note);
+  return true;
+}
+
+/* ссылка из адресной строки: ...#r=… или ...#k=… */
+function handleIncomingLink() {
+  var raw = String(location.hash || "").replace(/^#/, "");
+  if (!raw) raw = String(location.search || "").replace(/^\?/, "");
+  if (!/(?:^|[#?&])(r|k)=/.test(raw)) return false;
+
+  if (!importFromText(raw, "Прислали по ссылке.")) return false;
+
+  try { history.replaceState(null, "", location.pathname); }
+  catch (e) { try { location.hash = ""; } catch (e2) { } }
+  return true;
+}
+
+/* ---------- события ---------- */
+
+shareBtn.addEventListener("click", openShare);
+document.getElementById("shareClose").addEventListener("click", closeShare);
+shareDlg.addEventListener("click", function (e) { if (e.target === shareDlg) closeShare(); });
+
+document.getElementById("impClose").addEventListener("click", closeImport);
+document.getElementById("impCancel").addEventListener("click", closeImport);
+impDlg.addEventListener("click", function (e) { if (e.target === impDlg) closeImport(); });
+
+document.getElementById("impPick").addEventListener("click", function () { impFile.click(); });
+
+document.getElementById("impOk").addEventListener("click", function () {
+  if (!impText.value.trim()) {
+    impHint.textContent = "Сначала вставьте ссылку в поле.";
+    return;
+  }
+  importFromText(impText.value, "По ссылке.");
+});
+
+impFile.addEventListener("change", function () {
+  var f = impFile.files && impFile.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function (ev) {
+    impFile.value = "";
+    importFromText(String(ev.target.result || ""), "Из файла «" + f.name + "».");
+  };
+  reader.onerror = function () {
+    impFile.value = "";
+    toast("Не удалось прочитать файл", 3200);
+  };
+  reader.readAsText(f, "utf-8");
+});
+
+/* Enter в поле ссылки = добавить */
+impText.addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    document.getElementById("impOk").click();
+  }
+});
+
+/* ============================================================
    9. НАТИВНАЯ ОБОЛОЧКА (Android)
    ============================================================ */
 
@@ -2197,6 +2948,8 @@ if (!Element.prototype.closest) {
 /* системная кнопка «назад»: редактор → подсказки → разворот назад */
 window.onAndroidBack = function () {
   try {
+    if (shareDlg && shareDlg.classList.contains("open")) { closeShare(); return true; }
+    if (impDlg && impDlg.classList.contains("open")) { closeImport(); return true; }
     if (modal && modal.classList.contains("open")) { closeEditor(); return true; }
     if (suggestBox && suggestBox.classList.contains("open")) { closeSuggest(); return true; }
     if (busy) return true;
@@ -2275,6 +3028,8 @@ document.addEventListener("keydown", function (e) {
   var tag = (e.target.tagName || "").toLowerCase();
   var typing = tag === "input" || tag === "textarea" || e.target.isContentEditable;
 
+  if (e.key === "Escape" && shareDlg.classList.contains("open")) { closeShare(); return; }
+  if (e.key === "Escape" && impDlg.classList.contains("open")) { closeImport(); return; }
   if (e.key === "Escape" && modal.classList.contains("open")) { closeEditor(); return; }
   if (typing) return;
 
@@ -2358,6 +3113,9 @@ refresh();
 layout();
 setTimeout(fitAll, 60);
 setTimeout(fitAll, 400);
+
+/* если приложение открыли по ссылке «поделиться» — предложим добавить */
+setTimeout(function () { handleIncomingLink(); }, 120);
 </script>
 </body>
 </html>
